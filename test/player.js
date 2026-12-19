@@ -72,6 +72,7 @@ async (opt) => {
       const aim = handMap(T), end = { x: aim.x + ux * nA - uy * nP, y: aim.y + uy * nA + ux * nP };
       emit(segment({ x: 0, y: 0 }, end, primDur));
     }
+    if (rnd() < (opt.instinct ?? 0.4)) { vt += 15 + rnd() * 25; O.press(vt); if (R.trial !== t) { n++; continue; } }
     for (let c = 0; c < 4; c++) {
       const err = { x: (t.tgt.x - R.pos.x), y: (t.tgt.y - R.pos.y) };
       if (Math.hypot(err.x, err.y) <= W * 0.6) break;
@@ -84,6 +85,10 @@ async (opt) => {
     vt += 40 + rnd() * 50;
     if (opt.missRate && rnd() < opt.missRate) emit(segment({ x: 0, y: 0 }, { x: (rnd() - .5) * 3 * W / R.scale, y: (rnd() - .5) * 3 * W / R.scale }, 30));
     O.press(vt);
+    for (let k = 0; k < 3 && R.trial === t && R.state === 'go'; k++) {
+      const err = { x: (t.tgt.x - R.pos.x) / R.scale, y: (t.tgt.y - R.pos.y) / R.scale };
+      vt += 120; emit(segment({ x: 0, y: 0 }, err, 80)); vt += 40; O.press(vt);
+    }
     n++;
   }
   return { trials: n, events, state: R.state };
