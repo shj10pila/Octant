@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Directional sensitivity calibrator</title>
+<meta name="claude:search" content="A flick-aim test that measures how far your first flick lands in eight directions and turns the result into per-direction sensitivity values for the Raw Accel mouse driver. You lock the pointer, click pink targets that appear around the centre, and get a direction map plus settings.json lines to paste. Similar to a do-it-yourself PureVector or an aim trainer calibration.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#dff1f7,#06222e);--ink:light-dark(#06222e,#dff1f7);--soft:light-dark(#b9dce8,#0e3a4a);--mute:light-dark(#3d6372,#8fb6c4);--pink:#ff2e7e;--card:light-dark(#f2fafc,#0a2d3b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;font-weight:500;line-height:1.05;margin:0}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button,input{font:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:28px 0 18px}
+header h1{font-size:clamp(32px,5vw,50px);max-width:16ch}
+header p{max-width:66ch;margin:12px 0 0;color:var(--mute)}
+</style>
+<header class="wrap">
+<h1>Directional sensitivity calibrator</h1>
+<p>Flick to targets in eight directions. The page measures where your first flick lands in each one and turns the gaps into Raw Accel values, so every direction lands like your best one.</p>
+</header>
+
+<style>
+#lab{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:20px;align-items:start}
+@media(max-width:900px){#lab{grid-template-columns:minmax(0,1fr)}}
+#arenaBox{position:relative;background:var(--ink);border-radius:14px;overflow:hidden;aspect-ratio:16/9}
+#arena{display:block;width:100%;height:100%;cursor:crosshair}
+#veil{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#dff1f7;background:rgba(6,34,46,.72)}
+#veil h2{font-size:30px;margin-bottom:8px}
+#veil p{margin:0 auto 16px;max-width:44ch;color:#b9dce8}
+.btn{background:var(--pink);color:#fff;border:0;border-radius:10px;padding:12px 22px;min-height:44px;font-weight:600}
+.btn.ghost{background:transparent;color:var(--ink);border:2px solid var(--ink)}
+#hud{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:10px;font-size:14px;color:var(--mute)}
+#hud b{color:var(--ink);font-weight:600}
+#bar{height:6px;background:var(--soft);border-radius:3px;margin-top:8px;overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:var(--pink)}
+aside{background:var(--card);border-radius:14px;padding:18px}
+aside h3{font-size:20px;margin-bottom:10px}
+.f{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.f input{width:100%;font-size:16px;padding:8px 10px;border-radius:8px;border:2px solid var(--soft);background:var(--bg);color:var(--ink);min-height:44px}
+.note{font-size:13px;color:var(--mute);margin:6px 0 0}
+details{margin-top:14px;border-top:2px solid var(--soft);padding-top:10px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+</style>
+<main class="wrap" id="lab">
+<div>
+<div id="arenaBox">
+<canvas id="arena" aria-label="Flick test area"></canvas>
+<div id="veil">
+<div>
+<h2 id="veilTitle">Ready when you are</h2>
+<p id="veilText">Use Chrome or Edge, fullscreen helps. Click Start, then flick to each pink target and click it. Rest your hand between targets. Esc pauses.</p>
+<button class="btn" id="go">Start calibration</button>
+</div>
+</div>
+</div>
+<div id="bar"><i id="barFill"></i></div>
+<div id="hud">
+<span>Round <b id="hRound">0</b> of <b id="hRounds">6</b></span>
+<span>Valid flicks <b id="hValid">0</b></span>
+<span>Input <b id="hMode">not locked</b></span>
+<span>Last <b id="hLast">-</b></span>
+</div>
+</div>
+<aside>
+<h3>Setup</h3>
+<div class="f"><label for="sens">CS2 sensitivity</label><input id="sens" type="number" step="0.01" min="0.05" value="1.00"></div>
+<div class="f"><label for="rounds">Rounds (8 flicks each)</label><input id="rounds" type="number" step="1" min="3" max="15" value="6"></div>
+<p class="note">The first round is warm-up and isn't scored. Six rounds take about three minutes.</p>
+<details open>
+<summary>Current Raw Accel values</summary>
+<p class="note">Leave these at the defaults on your first run. On later runs, enter what's in your settings.json so the new values stack on top.</p>
+<div class="f"><label for="cOut">Output DPI</label><input id="cOut" type="number" step="1" value="1000"></div>
+<div class="f"><label for="cYX">Y/X ratio</label><input id="cYX" type="number" step="0.001" value="1"></div>
+<div class="f"><label for="cLR">L/R ratio</label><input id="cLR" type="number" step="0.001" value="1"></div>
+<div class="f"><label for="cUD">U/D ratio</label><input id="cUD" type="number" step="0.001" value="1"></div>
+<div class="f"><label for="cRot">Rotation (degrees)</label><input id="cRot" type="number" step="0.1" value="0"></div>
+</details>
+</aside>
+</main>
+
+<style>
+#results{margin-top:36px;padding:32px 0 40px;background:var(--card)}
+#results h2{font-size:clamp(28px,4vw,42px);max-width:22ch}
+#rsub{color:var(--mute);margin:10px 0 0;max-width:70ch}
+.rgrid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:28px;margin-top:24px}
+@media(max-width:900px){.rgrid{grid-template-columns:minmax(0,1fr)}}
+#rose{width:100%;aspect-ratio:1;max-width:460px;display:block;margin:0 auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:right;padding:8px 6px;border-bottom:1px solid var(--soft)}
+th:first-child,td:first-child{text-align:left}
+th{font-weight:600;color:var(--mute);font-size:13px}
+td.hi{color:var(--pink);font-weight:600}
+.cfg{margin-top:22px}
+.cfg h3{font-size:22px;margin-bottom:8px}
+pre{background:var(--ink);color:var(--bg);padding:16px;border-radius:10px;font-size:14px;line-height:1.6;margin:10px 0}
+.warn{border-left:4px solid var(--pink);padding:6px 12px;margin:10px 0;font-size:15px}
+ol{padding-left:22px}ol li{margin:6px 0}
+#abBox{margin-top:34px;border-top:2px solid var(--soft);padding-top:24px;max-width:860px}
+#abBox h3{font-size:clamp(24px,3vw,32px);margin-bottom:8px}
+#abBox p{max-width:70ch}
+.verdict{font-family:"Space Grotesk",Inter,sans-serif;font-size:21px;line-height:1.3;margin:20px 0 12px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal}.stack td:empty{display:none}}
+</style>
+<section id="results">
+<div class="wrap">
+<h2 id="rtitle">Your direction map shows up here</h2>
+<p id="rsub">Finish one calibration run and the page shows how far your first flick travels in each direction, compared with your own average.</p>
+<div id="rbody" hidden>
+<div class="rgrid">
+<div>
+<svg id="rose" role="img" aria-label="Eight-direction map of first-flick distance"></svg>
+<p class="note" style="text-align:center">The dashed ring is your average. Outside it means the first flick goes too far, inside means it falls short.</p>
+</div>
+<div>
+<div class="scroll"><table class="stack" id="dirTable"><thead><tr><th>Direction</th><th>First flick</th><th>Time to hit</th><th>Overshoot</th><th>Hits</th></tr></thead><tbody></tbody></table></div>
+<div class="cfg">
+<h3>Paste into settings.json</h3>
+<pre id="cfgText"></pre>
+<button class="btn" id="copy">Copy settings</button>
+<div id="warns"></div>
+<ol>
+<li>Install Raw Accel from its GitHub releases page (github.com/RawAccelOfficial/rawaccel) and restart.</li>
+<li>Close rawaccel.exe, then open settings.json in the Raw Accel folder with Notepad.</li>
+<li>Inside your profile, replace these five lines with the ones above and save. The L/R and U/D values only exist in this file, the Raw Accel window doesn't show them.</li>
+<li>Drag settings.json onto writer.exe. Double-clicking writer.exe won't apply anything.</li>
+<li>Run this calibration again with the new numbers under Current Raw Accel values. The map should come out flatter.</li>
+</ol>
+</div>
+</div>
+</div>
+<div id="abBox" hidden>
+<h3>Test it blind before you trust it</h3>
+<p>Nine more rounds, about four minutes. On a random half of them the page applies your correction itself, and you aren't told which. The first round is warm-up. At the end it shows both sets of results and checks whether the difference beats chance by shuffling the labels. You don't need Raw Accel installed for this.</p>
+<button class="btn" id="abGo">Start blind test</button>
+<div id="abOut"></div>
+</div>
+</div>
+</div>
+</section>
+
+<style>
+#lag{padding:40px 0 60px}
+#lag h2{font-size:clamp(26px,3.5vw,38px);max-width:24ch}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px;margin-top:20px}
+.facts h3{font-size:19px;margin-bottom:6px}
+.facts p{margin:0;color:var(--mute);font-size:15px}
+</style>
+<section id="lag" class="wrap">
+<h2>Raw Accel adds no input delay you could measure</h2>
+<div class="facts">
+<div><h3>Runs inside the mouse driver</h3><p>Raw Accel changes each movement packet in the driver's callback, before Windows passes input to the game. Nothing is queued or buffered.</p></div>
+<div><h3>A few multiplications per packet</h3><p>Direction values multiply x when it's negative and y when it's negative. Even at 8000 Hz, that costs microseconds.</p></div>
+<div><h3>No movement is lost</h3><p>Fractions left over after scaling carry into the next packet, so small movements still add up correctly.</p></div>
+<div><h3>Watch for stretched steps</h3><p>A value above 1 turns one sensor count into more than one. Raise mouse DPI and lower in-game sensitivity so every direction stays at or below 1.</p></div>
+</div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const DIRS=['Right','Down-right','Down','Down-left','Left','Up-left','Up','Up-right'];
+const cv=$('arena'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1;
+const S={state:'idle',mode:'cal',round:0,queue:[],trial:null,trials:[],pos:{x:0,y:0},raw:false,timer:0,fix:null,ab:null};
+const AB_BLOCKS=8;
+const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d};
+const cfg=()=>({sens:Math.max(.05,num('sens',1)),rounds:Math.min(15,Math.max(3,Math.round(num('rounds',6)))),out:num('cOut',1000),yx:num('cYX',1),lr:num('cLR',1),ud:num('cUD',1),rot:num('cRot',0)});
+const ppd=()=>W/106.26;
+const pxPerCount=()=>0.022*cfg().sens*ppd();
+const tgtR=()=>Math.max(9,ppd()*1.1);
+const maxR=()=>Math.min(W,H)/2*0.86;
+
+function size(){const r=cv.getBoundingClientRect();dpr=devicePixelRatio||1;W=r.width;H=r.height;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);draw()}
+const ro=new ResizeObserver(size);ro.observe(cv);
+
+function draw(){
+ctx.setTransform(dpr,0,0,dpr,0,0);
+ctx.fillStyle='#06222e';ctx.fillRect(0,0,W,H);
+const cx=W/2,cy=H/2,R=maxR();
+ctx.strokeStyle='rgba(185,220,232,.12)';ctx.lineWidth=1;
+for(const f of[.55,.75,.95]){ctx.beginPath();ctx.arc(cx,cy,R*f,0,Math.PI*2);ctx.stroke()}
+for(let i=0;i<8;i++){const a=i*Math.PI/4;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*R,cy+Math.sin(a)*R);ctx.stroke()}
+const t=S.trial;
+if(t&&t.shown){
+if(t.path.length>1){ctx.strokeStyle='rgba(255,46,126,.35)';ctx.lineWidth=2;ctx.beginPath();t.path.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.stroke()}
+ctx.fillStyle='#ff2e7e';ctx.beginPath();ctx.arc(cx+t.tx,cy+t.ty,tgtR(),0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+t.tx,cy+t.ty,2,0,Math.PI*2);ctx.fill()
+}else if(S.state==='wait'){ctx.strokeStyle='rgba(223,241,247,.5)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,14,0,Math.PI*2);ctx.stroke()}
+const x=cx+S.pos.x,y=cy+S.pos.y;
+ctx.strokeStyle='#dff1f7';ctx.lineWidth=2;ctx.beginPath();
+ctx.moveTo(x-9,y);ctx.lineTo(x-3,y);ctx.moveTo(x+3,y);ctx.lineTo(x+9,y);ctx.moveTo(x,y-9);ctx.lineTo(x,y-3);ctx.moveTo(x,y+3);ctx.lineTo(x,y+9);ctx.stroke()
+}
+
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function buildQueue(){const c=cfg(),q=[];const D=[.55,.75,.95];for(let r=0;r<c.rounds+1;r++){const dirs=shuffle([0,1,2,3,4,5,6,7]);dirs.forEach((d,k)=>q.push({round:r,dir:d,f:D[(k+r)%3]*(0.96+Math.random()*.08)}))}return q}
+function buildAB(){const D=[.55,.75,.95],conds=[Math.random()<.5?'fix':'off',...shuffle(['fix','fix','fix','fix','off','off','off','off'])],q=[];conds.forEach((cond,r)=>{shuffle([0,1,2,3,4,5,6,7]).forEach((d,k)=>q.push({round:r,dir:d,cond,f:D[(k+r)%3]*(0.96+Math.random()*.08)}))});return q}
+const roundsTotal=()=>S.mode==='ab'?AB_BLOCKS:cfg().rounds;
+
+function hud(){const c=cfg();$('hRound').textContent=Math.min(S.round,roundsTotal());$('hRounds').textContent=roundsTotal();$('hValid').textContent=S.trials.filter(t=>t.round>0&&!t.timeout).length;$('hMode').textContent=document.pointerLockElement===cv?(S.raw?'raw':'accelerated, turn off Enhance pointer precision'):'not locked';const total=(roundsTotal()+1)*8,done=total-S.queue.length-(S.trial?1:0);$('barFill').style.width=Math.max(0,done/total*100)+'%'}
+
+function nextTrial(){
+clearTimeout(S.timer);
+if(!S.queue.length){finish();return}
+const q=S.queue.shift();S.round=q.round;
+const a=q.dir*Math.PI/4,R=maxR()*q.f;
+S.trial={...q,tx:Math.cos(a)*R,ty:Math.sin(a)*R,shown:false,samples:[],path:[],cum:{x:0,y:0},misses:0};
+S.pos={x:0,y:0};S.state='wait';armWait();hud();draw()
+}
+function armWait(){clearTimeout(S.timer);S.timer=setTimeout(()=>{if(S.state!=='wait')return;const t=S.trial;t.shown=true;t.t0=performance.now();t.path=[[W/2,H/2]];S.state='go';S.timer=setTimeout(()=>endTrial(false,true),3000);draw()},420+Math.random()*420)}
+
+function onMove(dx,dy,ts){
+if(document.pointerLockElement!==cv)return;
+if(S.state==='wait'){if(Math.abs(dx)+Math.abs(dy)>2)armWait();return}
+if(S.state!=='go')return;
+const t=S.trial,k=pxPerCount();
+if(S.mode==='ab'&&t.cond==='fix'&&S.fix){const f=S.fix,r=rotateV({x:dx,y:dy},f.rot);dx=r.x*(r.x>=0?f.R:f.L)*f.n;dy=r.y*(r.y>=0?f.D:f.U)*f.n}
+t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y]);
+S.pos.x=t.cum.x*k;S.pos.y=t.cum.y*k;
+const lim=Math.max(W,H);S.pos.x=Math.max(-lim,Math.min(lim,S.pos.x));S.pos.y=Math.max(-lim,Math.min(lim,S.pos.y));
+t.path.push([W/2+S.pos.x,H/2+S.pos.y])
+}
+let raf=0;function frame(){raf=0;draw()}
+function queueDraw(){if(!raf)raf=requestAnimationFrame(frame)}
+
+cv.addEventListener('pointermove',e=>{const list=e.getCoalescedEvents?e.getCoalescedEvents():[];if(list.length)for(const c of list)onMove(c.movementX,c.movementY,c.timeStamp);else onMove(e.movementX,e.movementY,e.timeStamp);queueDraw()});
+cv.addEventListener('mousedown',e=>{
+if(document.pointerLockElement!==cv||e.button!==0||S.state!=='go')return;
+const t=S.trial,dx=S.pos.x-t.tx,dy=S.pos.y-t.ty;
+if(Math.hypot(dx,dy)<=tgtR())endTrial(true,false,e.timeStamp);else if(++t.misses>=3)endTrial(false,false,e.timeStamp)
+});
+
+function endTrial(hit,timeout,ts){
+clearTimeout(S.timer);
+const t=S.trial;if(!t)return;
+t.hit=hit;t.timeout=timeout;t.tEnd=ts||performance.now();
+const k=pxPerCount();t.T={x:t.tx/k,y:t.ty/k};
+const a=analyse(t);Object.assign(t,a);
+delete t.path;S.trials.push(t);
+$('hLast').textContent=timeout?'timed out':(a.valid?Math.round(a.ratio*100)+'% first flick':'skipped');
+S.trial=null;S.state='between';hud();draw();
+S.timer=setTimeout(nextTrial,320)
+}
+
+function analyse(t){
+const s=t.samples,T=t.T,L=Math.hypot(T.x,T.y);
+if(t.timeout||s.length<6||!L)return{valid:false};
+const ux=T.x/L,uy=T.y/L;
+const p=s.map(q=>q[1]*ux+q[2]*uy);
+let i0=p.findIndex(v=>v>L*.03);if(i0<0)return{valid:false};
+const v=new Array(s.length).fill(0);
+for(let i=1,j=0;i<s.length;i++){while(j<i-1&&s[i][0]-s[j+1][0]>=6)j++;const dt=s[i][0]-s[j][0];v[i]=dt>0?(p[i]-p[j])/dt:0}
+let seg=s.length-1;for(let i=i0+1;i<s.length;i++)if(s[i][0]-s[i-1][0]>12){seg=i-1;break}
+let ip=i0;for(let i=i0;i<=seg;i++)if(v[i]>v[ip])ip=i;
+const vp=v[ip];if(vp<=0)return{valid:false};
+let ie=seg;for(let i=ip+1;i<=seg;i++)if(v[i]<vp*.12){ie=i;break}
+const E={x:s[ie][1],y:s[ie][2]};
+const ratio=(E.x*ux+E.y*uy)/L;
+const err=Math.atan2(E.y,E.x)-Math.atan2(T.y,T.x);
+const angErr=Math.atan2(Math.sin(err),Math.cos(err))*180/Math.PI;
+const over=Math.max(0,Math.max(...p)/L-1);
+let subs=0,up=false;for(let i=ie;i<s.length;i++){if(!up&&Math.abs(v[i])>vp*.2){subs++;up=true}else if(up&&Math.abs(v[i])<vp*.08)up=false}
+const mt=(t.tEnd-s[i0][0]);
+const valid=t.round>0&&ratio>.35&&ratio<1.8&&Math.abs(angErr)<25;
+return{valid,E,ratio,angErr,over,subs,mt}
+}
+
+const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+const median=a=>{if(!a.length)return NaN;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const sd=a=>{const m=mean(a);return Math.sqrt(mean(a.map(x=>(x-m)**2)))};
+
+function rotateV(v,deg){const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return{x:v.x*c-v.y*s,y:v.x*s+v.y*c}}
+function fitK(tr,rotDeg){
+const acc={R:[0,0],L:[0,0],D:[0,0],U:[0,0]};
+for(const t of tr){const E=rotateV(t.E,rotDeg),T=t.T,L=Math.hypot(T.x,T.y);
+if(Math.abs(T.x)>=.3*L){const b=T.x>0?acc.R:acc.L;b[0]+=T.x*E.x;b[1]+=E.x*E.x}
+if(Math.abs(T.y)>=.3*L){const b=T.y>0?acc.D:acc.U;b[0]+=T.y*E.y;b[1]+=E.y*E.y}}
+const k={};for(const n in acc)k[n]=acc[n][1]?acc[n][0]/acc[n][1]:1;
+const m=(k.R+k.L+k.D+k.U)/4;for(const n in k)k[n]/=m;return k
+}
+function rotEst(tr){const h=tr.filter(t=>t.dir===0||t.dir===4).map(t=>t.angErr);return{m:mean(h),se:h.length>1?sd(h)/Math.sqrt(h.length):99,n:h.length}}
+const shrink=(d,se)=>d*d/(d*d+se*se||1);
+
+function solve(tr){
+const re=rotEst(tr);
+let dRot=-re.m*shrink(re.m,re.se);
+if(Math.abs(dRot)<.5)dRot=0;dRot=Math.max(-8,Math.min(8,dRot));
+const k=fitK(tr,dRot);
+const boots={R:[],L:[],D:[],U:[]};
+for(let b=0;b<300;b++){const smp=tr.map(()=>tr[Math.floor(Math.random()*tr.length)]);const kb=fitK(smp,dRot);for(const n in kb)boots[n].push(kb[n])}
+const kf={},se={};
+for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1;kf[n]=Math.max(.85,Math.min(1.15,1+d*shrink(d,se[n])))}
+return{k,kf,se,dRot,re}
+}
+
+function splitHalf(tr){
+const rel=odd=>{const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d&&(t.round%2===1)===odd).map(t=>t.ratio)));const m=mean(v);return v.map(x=>x/m)};
+const a=rel(true),b=rel(false);if(a.some(x=>!Number.isFinite(x))||b.some(x=>!Number.isFinite(x)))return NaN;
+const ma=mean(a),mb=mean(b);let sab=0,sa=0,sb=0;for(let i=0;i<8;i++){sab+=(a[i]-ma)*(b[i]-mb);sa+=(a[i]-ma)**2;sb+=(b[i]-mb)**2}
+return sa&&sb?sab/Math.sqrt(sa*sb):NaN
+}
+
+function finish(){
+S.state='done';clearTimeout(S.timer);
+if(document.pointerLockElement)document.exitPointerLock();
+if(S.mode==='ab'){finishAB();return}
+const tr=S.trials.filter(t=>t.valid);
+if(tr.length<16){veil('Not enough clean flicks','Only '+tr.length+' flicks were usable. Run it again and make one smooth flick to each target before correcting.','Run again');return}
+const c=cfg(),sol=solve(tr),kf=sol.kf;
+const n=4/(kf.R+kf.L+kf.D+kf.U);
+const rec={out:Math.round(c.out*kf.R*n),yx:+(c.yx*kf.D/kf.R).toFixed(3),lr:+(c.lr*kf.L/kf.R).toFixed(3),ud:+(c.ud*kf.U/kf.D).toFixed(3),rot:+(c.rot+sol.dRot).toFixed(1)};
+const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d);const all=S.trials.filter(t=>t.dir===d&&t.round>0);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),mt:median(all.filter(t=>t.hit).map(t=>t.mt)),over:mean(a.map(t=>t.over)),hits:all.filter(t=>t.hit).length,tot:all.length}});
+const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));
+per.forEach(p=>p.rel=p.n?p.ratio/avg:NaN);
+const result={when:new Date().toLocaleString(),per,rec,sol:{dRot:sol.dRot,se:sol.se,k:sol.k,kf},fix:{R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:sol.dRot},consistency:splitHalf(tr),count:tr.length,sens:c.sens};
+try{localStorage.setItem('vecCal.last',JSON.stringify(result))}catch(e){}
+render(result);
+veil('Calibration done','Your direction map and settings are below. Apply them, then run again to check.','Run again');
+$('results').scrollIntoView({behavior:'smooth'})
+}
+
+function render(r){
+$('rbody').hidden=false;
+const valid=r.per.filter(p=>p.n);
+const worst=valid.reduce((a,b)=>Math.abs(b.rel-1)>Math.abs(a.rel-1)?b:a,valid[0]);
+const pct=Math.round(Math.abs(worst.rel-1)*100);
+$('rtitle').textContent=pct<3?'Your flicks land evenly in every direction':worst.name+' flicks '+(worst.rel<1?'fall ':'go ')+pct+'% '+(worst.rel<1?'short of':'past')+' your average';
+$('rsub').textContent='Based on '+r.count+' clean flicks at CS2 sensitivity '+r.sens+', '+r.when+'. Values only change where the difference is bigger than the noise, and never by more than 15%.'+(Number.isFinite(r.consistency)?' Consistency between halves: '+r.consistency.toFixed(2)+' (1 means the same pattern both times).':'');
+S.fix=r.fix||null;$('abBox').hidden=!S.fix;
+$('dirTable').tBodies[0].innerHTML=r.per.map(p=>{const hi=p===worst&&pct>=3?' class="hi"':'';return '<tr><td>'+p.name+'</td><td'+hi+'>'+(p.n?Math.round(p.rel*100)+'%':'-')+'</td><td>'+(Number.isFinite(p.mt)?Math.round(p.mt)+' ms':'-')+'</td><td>'+(p.n?Math.round(p.over*100)+'%':'-')+'</td><td>'+p.hits+'/'+p.tot+'</td></tr>'}).join('');
+const x=r.rec;
+$('cfgText').textContent='"Output DPI": '+x.out+',\n"Y/X output DPI ratio (vertical sens multiplier)": '+x.yx+',\n"L/R output DPI ratio (left sens multiplier)": '+x.lr+',\n"U/D output DPI ratio (up sens multiplier)": '+x.ud+',\n"Degrees of rotation": '+x.rot+',';
+const s=x.out/1000,eff=[s,s*x.lr,s*x.yx,s*x.yx*x.ud];
+const w=[];
+if(Math.max(...eff)>1.001)w.push('One direction ends up above 1x ('+Math.max(...eff).toFixed(3)+'). Double your mouse DPI, halve your CS2 sensitivity and set Output DPI to '+Math.round(x.out/2)+' so no direction stretches counts.');
+if(Number.isFinite(r.consistency)&&r.consistency<.4)w.push('Your direction pattern changed between the first and second half of the run (consistency '+r.consistency.toFixed(2)+'). Most of these differences are probably noise, so the values stay close to 1. Run the blind test before applying anything.');
+if(r.sol.dRot)w.push('Your horizontal flicks drift '+Math.abs(r.sol.dRot).toFixed(1)+' degrees, so the rotation value changes too. It works like Razer Mouse Rotation.');
+$('warns').innerHTML=w.map(t=>'<p class="warn"></p>').join('');
+[...$('warns').children].forEach((el,i)=>el.textContent=w[i]);
+drawRose(r)
+}
+
+let lastR=null;
+function drawRose(r){
+lastR=r;const svg=$('rose'),Wd=svg.clientWidth||400,c=Wd/2,R=c*.72;
+const cs=getComputedStyle(document.body),ink=cs.color;
+const valid=r.per.filter(p=>p.n);const lo=.8,hi=1.2;
+const rad=v=>R*(.25+.75*Math.max(0,Math.min(1,(v-lo)/(hi-lo))));
+let h='';
+for(const v of[.9,1,1.1])h+='<circle cx="'+c+'" cy="'+c+'" r="'+rad(v)+'" fill="none" stroke="'+ink+'" stroke-opacity="'+(v===1?.7:.18)+'" '+(v===1?'stroke-dasharray="5 5"':'')+'/>';
+const pts=r.per.map((p,d)=>{const a=d*Math.PI/4,rr=rad(p.n?p.rel:1);return[c+Math.cos(a)*rr,c+Math.sin(a)*rr]});
+h+='<polygon points="'+pts.map(q=>q.join(',')).join(' ')+'" fill="#ff2e7e" fill-opacity=".18" stroke="#ff2e7e" stroke-width="2.5"/>';
+r.per.forEach((p,d)=>{const a=d*Math.PI/4,[x,y]=pts[d];h+='<circle cx="'+x+'" cy="'+y+'" r="4.5" fill="#ff2e7e"/>';const lx=c+Math.cos(a)*(R+26),ly=c+Math.sin(a)*(R+26);h+='<text x="'+lx+'" y="'+ly+'" text-anchor="middle" dominant-baseline="middle" font-size="13" fill="'+ink+'">'+p.name+'</text><text x="'+lx+'" y="'+(ly+16)+'" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="'+ink+'" fill-opacity=".65">'+(p.n?Math.round(p.rel*100)+'%':'-')+'</text>'});
+svg.setAttribute('viewBox','0 0 '+Wd+' '+Wd);svg.innerHTML=h
+}
+const ro2=new ResizeObserver(()=>lastR&&drawRose(lastR));ro2.observe($('rose'));
+
+function veil(title,text,btn){$('veilTitle').textContent=title;$('veilText').textContent=text;$('go').textContent=btn;$('veil').hidden=false}
+
+async function lock(){
+try{await cv.requestPointerLock({unadjustedMovement:true});S.raw=true}
+catch(e){try{await cv.requestPointerLock();S.raw=false}catch(e2){veil('Pointer lock was blocked','Open this page on its own tab in Chrome or Edge and click Start again.','Try again')}}
+}
+$('go').addEventListener('click',async()=>{
+if(S.state==='idle'||S.state==='done'){S.mode='cal';S.trials=[];S.queue=buildQueue();S.round=0;S.state='armed'}
+await lock()
+});
+$('abGo').addEventListener('click',async()=>{
+if(!S.fix)return;
+S.mode='ab';S.trials=[];S.queue=buildAB();S.round=0;S.state='armed';
+$('arenaBox').scrollIntoView({behavior:'smooth',block:'center'});
+await lock()
+});
+
+function combos(n,k){const out=[];const rec=(s,a)=>{if(a.length===k){out.push(a.slice());return}for(let i=s;i<n;i++){a.push(i);rec(i+1,a);a.pop()}};rec(0,[]);return out}
+function spread(tr){const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d).map(t=>t.ratio))).filter(Number.isFinite);const m=mean(v);return v.length>=6?sd(v.map(x=>x/m)):NaN}
+
+function finishAB(){
+const tr=S.trials.filter(t=>t.round>0&&!t.timeout);
+const blocks=[];for(let b=1;b<=AB_BLOCKS;b++){const bt=tr.filter(t=>t.round===b);if(!bt.length)continue;blocks.push({cond:bt[0].cond,mt:median(bt.filter(t=>t.hit).map(t=>t.mt)),hit:bt.filter(t=>t.hit).length/bt.length})}
+const ok=blocks.filter(b=>Number.isFinite(b.mt));
+if(ok.filter(b=>b.cond==='fix').length<3||ok.filter(b=>b.cond==='off').length<3){veil('Not enough blocks finished','The blind test needs at least three finished blocks of each kind. Run it again.','Calibrate again');S.mode='cal';return}
+const diffOf=lab=>mean(ok.filter((_,i)=>lab[i]==='off').map(b=>b.mt))-mean(ok.filter((_,i)=>lab[i]==='fix').map(b=>b.mt));
+const lab=ok.map(b=>b.cond),obs=diffOf(lab),nFix=lab.filter(x=>x==='fix').length;
+let ge=0,all=0;for(const c of combos(ok.length,nFix)){const l=ok.map((_,i)=>c.includes(i)?'fix':'off');if(Math.abs(diffOf(l))>=Math.abs(obs)-1e-9)ge++;all++}
+const p=ge/all;
+const v=tr.filter(t=>t.valid);
+const res={when:new Date().toLocaleString(),obs,p,
+fix:{mt:mean(ok.filter(b=>b.cond==='fix').map(b=>b.mt)),hit:mean(blocks.filter(b=>b.cond==='fix').map(b=>b.hit)),spread:spread(v.filter(t=>t.cond==='fix'))},
+off:{mt:mean(ok.filter(b=>b.cond==='off').map(b=>b.mt)),hit:mean(blocks.filter(b=>b.cond==='off').map(b=>b.hit)),spread:spread(v.filter(t=>t.cond==='off'))}};
+try{localStorage.setItem('vecCal.ab',JSON.stringify(res))}catch(e){}
+renderAB(res);S.mode='cal';
+veil('Blind test done','The results are revealed below the direction map.','Calibrate again');
+$('abBox').scrollIntoView({behavior:'smooth'})
+}
+
+function renderAB(r){
+const faster=r.obs>0,ms=Math.abs(Math.round(r.obs));
+let verdict;
+if(r.p<=.05&&faster)verdict='The corrected setting was faster by '+ms+' ms, and a gap that big turned up by chance in only '+Math.round(r.p*100)+'% of shuffles. Worth applying.';
+else if(r.p<=.05&&!faster)verdict='The corrected setting was slower by '+ms+' ms, and that gap is unlikely to be chance. Don\'t apply it.';
+else verdict='No reliable difference: '+ms+' ms '+(faster?'faster':'slower')+' with the correction, but shuffling the labels gives a gap that big '+Math.round(r.p*100)+'% of the time. That could be placebo or noise, so skip it or test again with more care.';
+const row=(name,a,b,fmt)=>'<tr><td>'+name+'</td><td>'+fmt(a)+'</td><td>'+fmt(b)+'</td></tr>';
+const f0=x=>Number.isFinite(x)?Math.round(x)+' ms':'-',fp=x=>Number.isFinite(x)?Math.round(x*100)+'%':'-',fs=x=>Number.isFinite(x)?(x*100).toFixed(1)+'%':'-';
+$('abOut').innerHTML='<p class="verdict"></p><div class="scroll"><table class="stack"><thead><tr><th>Measure</th><th>Corrected (hidden)</th><th>Unchanged</th></tr></thead><tbody>'+row('Time to hit, block median',r.fix.mt,r.off.mt,f0)+row('Hit rate',r.fix.hit,r.off.hit,fp)+row('Direction spread of first flick',r.fix.spread,r.off.spread,fs)+'</tbody></table></div><p class="note"></p>';
+$('abOut').querySelector('.verdict').textContent=verdict;
+$('abOut').querySelector('.note').textContent='Tested '+r.when+'. Lower direction spread means your first flicks land more evenly across directions, which is what the correction is meant to do.'
+}
+try{const ab=JSON.parse(localStorage.getItem('vecCal.ab')||'null');if(ab&&ab.fix)renderAB(ab)}catch(e){}
+document.addEventListener('pointerlockchange',()=>{
+if(document.pointerLockElement===cv){$('veil').hidden=true;if(S.state==='armed'||S.state==='paused')nextTrial()}
+else if(S.state!=='done'&&S.state!=='idle'){clearTimeout(S.timer);if(S.trial){S.queue.unshift({round:S.trial.round,dir:S.trial.dir,f:S.trial.f,cond:S.trial.cond});S.trial=null}S.state='paused';S.pos={x:0,y:0};veil('Paused',S.trials.filter(t=>t.valid).length+' clean flicks so far. Click to keep going.','Resume')}
+hud();draw()
+});
+
+$('copy').addEventListener('click',async()=>{const t=$('cfgText').textContent;try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch(e){const r=document.createRange();r.selectNodeContents($('cfgText'));const s=getSelection();s.removeAllRanges();s.addRange(r);$('copy').textContent='Selected, press Ctrl+C'}setTimeout(()=>$('copy').textContent='Copy settings',1800)});
+
+for(const id of['sens','rounds','cOut','cYX','cLR','cUD','cRot']){try{const v=localStorage.getItem('vecCal.'+id);if(v!==null)$(id).value=v}catch(e){}$(id).addEventListener('change',()=>{try{localStorage.setItem('vecCal.'+id,$(id).value)}catch(e){}hud()})}
+try{const last=JSON.parse(localStorage.getItem('vecCal.last')||'null');if(last&&last.per)render(last)}catch(e){}
+hud();size()
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
