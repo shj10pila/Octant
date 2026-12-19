@@ -4,16 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Octant</title>
-<meta name="claude:search" content="Octant is a fullscreen flick test that finds which of eight directions your mouse flicks fall short or go too far, then gives per-direction sensitivity values for the Raw Accel driver. You click a ring in the middle and flick to orange targets, Spidershot style, then get results drawn on a paper shooting target and a blind A/B check. An open alternative to Corsair PureVector for any mouse.">
+<meta name="claude:search" content="Octant is a fullscreen flick test that finds which of eight directions your mouse flicks fall short or go too far, then gives per-direction sensitivity values for the Raw Accel driver. You click a black bullseye in the middle and flick to blue targets in a first-person view, Spidershot style, then get results drawn on a shooting target and a blind A/B check. An open alternative to Corsair PureVector for any mouse.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--paper:light-dark(#e8eae6,#1c1e1c);--card:light-dark(#f4f5f2,#262826);--ink:light-dark(#000,#f1f2ee);--mute:light-dark(#5c605b,#a3a7a1);--line:light-dark(#c9ccc6,#3a3d39);--hit:#ff4f00;--ease:cubic-bezier(.2,.75,.2,1)}
+:root{color-scheme:light dark;--paper:light-dark(#fff,#000);--card:light-dark(#f0f0ed,#17181a);--ink:light-dark(#000,#fff);--mute:light-dark(#5f6063,#a5a7ab);--line:light-dark(#d9d9d5,#2c2d30);--hit:light-dark(#1d4ed8,#7c9cff);--bull:light-dark(#000,#fff);--onbull:light-dark(#fff,#000);--ease:cubic-bezier(.2,.75,.2,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.02;margin:0}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:600;line-height:1.02;margin:0;text-wrap:balance}
+input[type=number]{-moz-appearance:textfield;appearance:textfield}input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--hit);outline-offset:3px}
@@ -32,7 +33,7 @@ button{cursor:pointer}
 .btn{border:0;border-radius:999px;background:var(--ink);color:var(--paper);padding:14px 30px;min-height:52px;font-weight:600;font-size:18px;transition:transform .18s var(--ease),background .18s}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(1px) scale(.98)}
-.btn.hot{background:var(--hit);color:#fff}
+.btn.hot{background:var(--hit);color:var(--paper)}
 .link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}
 .back{position:absolute;top:18px;left:18px}
 .step{font-family:"Barlow Condensed",sans-serif;font-weight:500;font-size:18px;color:var(--mute);margin-bottom:12px}
@@ -40,12 +41,18 @@ button{cursor:pointer}
 
 <style>
 #intro h1{font-size:clamp(72px,14vw,168px);letter-spacing:-.01em}
-#bigTarget{display:block;margin:30px auto 8px;width:min(240px,46vw);aspect-ratio:1;border:0;padding:0;background:none;border-radius:50%;transition:transform .25s var(--ease)}
+#bigTarget{display:block;margin:30px auto 8px;width:min(240px,46vw);aspect-ratio:1;border:0;padding:0;background:none;border-radius:50%;cursor:pointer;transition:transform .3s var(--ease)}
+#bigTarget svg{width:100%;height:100%;display:block;overflow:visible}
+#bigTarget .pulse{transform-origin:100px 100px;transform-box:view-box;animation:pulse 2.6s var(--ease) infinite}
+#bigTarget .shot{transform-origin:100px 100px;transform-box:view-box;transform:scale(0);transition:transform .28s var(--ease)}
 #bigTarget:hover{transform:scale(1.04)}
-#bigTarget:active{transform:scale(.95)}
-#bigTarget svg{width:100%;height:100%;display:block}
-#bigTarget .pulse{transform-origin:50% 50%;animation:pulse 2.4s var(--ease) infinite}
-@keyframes pulse{0%{transform:scale(1);opacity:.55}70%{transform:scale(1.35);opacity:0}100%{opacity:0}}
+#bigTarget:hover .shot,#bigTarget:focus-visible .shot{transform:scale(1)}
+#bigTarget:active{transform:scale(.96)}
+#bigTarget:active .shot{transform:scale(1.25)}
+#bigTarget:focus-visible{outline:3px solid var(--hit);outline-offset:8px}
+@keyframes pulse{0%{transform:scale(1);opacity:.7}75%{transform:scale(1.22);opacity:0}100%{transform:scale(1.22);opacity:0}}
+.begin{margin:6px 0 0;font-weight:600;transition:color .2s}
+#bigTarget:hover+.begin{color:var(--hit)}
 .howto{max-width:620px;margin:34px auto 0;text-align:left;color:var(--mute);font-size:16px}
 .howto summary{cursor:pointer;color:var(--ink);font-weight:600;text-align:center;list-style:none;min-height:44px}
 .howto summary::-webkit-details-marker{display:none}
@@ -56,9 +63,9 @@ button{cursor:pointer}
 <h1>Octant</h1>
 <p class="lead">Find the directions your flicks fall short or go too far, then fix them on any mouse.</p>
 <button id="bigTarget" aria-label="Begin">
-<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="pulse" cx="100" cy="100" r="92" fill="none" stroke="var(--hit)" stroke-width="4"/><circle cx="100" cy="100" r="92" fill="var(--card)" stroke="var(--ink)" stroke-width="4"/><circle cx="100" cy="100" r="66" fill="none" stroke="var(--ink)" stroke-width="4"/><circle cx="100" cy="100" r="40" fill="none" stroke="var(--ink)" stroke-width="4"/><circle cx="100" cy="100" r="18" fill="var(--hit)"/></svg>
+<svg viewBox="0 0 200 200" aria-hidden="true"><circle class="pulse" cx="100" cy="100" r="94" fill="none" stroke="var(--hit)" stroke-width="3"/><circle cx="100" cy="100" r="94" fill="var(--card)"/><circle cx="100" cy="100" r="92" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="100" cy="100" r="78" fill="none" stroke="var(--ink)" stroke-width="2"/><circle cx="100" cy="100" r="64" fill="var(--bull)"/><circle cx="100" cy="100" r="49" fill="none" stroke="var(--onbull)" stroke-width="2"/><circle cx="100" cy="100" r="34" fill="none" stroke="var(--onbull)" stroke-width="2"/><circle cx="100" cy="100" r="19" fill="none" stroke="var(--onbull)" stroke-width="2"/><circle cx="100" cy="100" r="6" fill="var(--onbull)"/><circle class="shot" cx="100" cy="100" r="13" fill="var(--hit)" stroke="var(--onbull)" stroke-width="3"/></svg>
 </button>
-<p style="margin:6px 0 0;font-weight:600">Click the target to begin</p>
+<p class="begin">Click the target to begin</p>
 <details class="howto">
 <summary>How it works</summary>
 <p>Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and long in others. Corsair's PureVector fixes this inside one mouse. Octant does the same job for any mouse.</p>
@@ -81,7 +88,7 @@ button{cursor:pointer}
 .inp:focus{border-color:var(--ink);outline:none}
 .hint{color:var(--mute);font-size:15px;margin:8px 0 0}
 .toggle{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-weight:500}
-.toggle input{width:22px;height:22px;accent-color:var(--hit)}
+.toggle input{width:22px;height:22px;accent-color:var(--hit);cursor:pointer;flex:none}
 #prevBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px;overflow:hidden;transition:max-height .35s var(--ease),opacity .35s;max-height:0;opacity:0}
 #prevBox.open{max-height:500px;opacity:1}
 #prevBox label{font-size:14px;color:var(--mute)}
@@ -231,7 +238,7 @@ button{cursor:pointer}
 .steps p{margin:0}
 pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.65;overflow-x:auto;margin:12px 0 10px}
 .small{font-size:15px;color:var(--mute)}
-#ps{white-space:pre-wrap;word-break:break-all;max-height:8.5em;overflow:auto}
+#ps{white-space:pre-wrap;word-break:break-all}
 .manual{margin-top:16px}.manual summary{cursor:pointer;color:var(--mute);min-height:44px;padding-top:10px}
 .small a,.steps a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--hit)}
 </style>
@@ -254,6 +261,9 @@ pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18p
 <script>
 {
 const $=id=>document.getElementById(id);
+const probe=document.createElement('i');probe.style.cssText='position:absolute;width:0;height:0;overflow:hidden';document.body.appendChild(probe);
+const col=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
+const acc=()=>col('--hit'),bullC=()=>col('--bull'),onBullC=()=>col('--onbull'),cardC=()=>col('--card');
 const DIRS=['Right','Down-right','Down','Down-left','Left','Up-left','Up','Up-right'];
 const GAMES=[{id:'cs2',name:'CS2',yaw:.022,fov:106.26},{id:'val',name:'Valorant',yaw:.07,fov:103},{id:'apex',name:'Apex',yaw:.022,fov:106.26},{id:'ow',name:'Overwatch 2',yaw:.0066,fov:103}];
 let CAL_ROUNDS=16;const AB_BLOCKS=12,AMP=[12,19,26];
@@ -288,7 +298,7 @@ R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
 $('briefTitle').textContent=cal?'Flick, click, return':'Same task, two settings';
-const rules=cal?[['Click the ring','in the middle of the screen.'],['Flick to the orange target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.'],['No pausing.','Pressing Esc or leaving fullscreen cancels the run.']]
+const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.'],['No pausing.','Pressing Esc or leaving fullscreen cancels the run.']]
 :[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random. Octant won\'t tell you which until the end.'],['Aim the way you normally would.','Trying to guess the setting only adds noise.'],['No pausing.','Esc or leaving fullscreen cancels the run.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
@@ -312,12 +322,13 @@ else if(t<.28){px=cx;py=cy}
 else if(t<.52){const u=ease((t-.28)/.24);px=cx+(tx-cx)*u*1.0;py=cy+(ty-cy)*u;showT=true}
 else if(t<.62){px=tx;py=ty;showT=true;hitA=(t-.52)/.1}
 else{const u=ease((t-.62)/.38);px=tx+(cx-tx)*u;py=ty+(cy-ty)*u;hitA=t<.75?1+(t-.62)/.13:0}
-c.lineWidth=2;c.strokeStyle=ink;
-for(const r of[home,home*.62]){c.beginPath();c.arc(cx,cy,r,0,7);c.stroke()}
-if(showT||t>=.62&&t<.7){c.fillStyle='#ff4f00';const sc=showT?Math.min(1,(t-.28)/.04):1-(t-.62)/.08;c.beginPath();c.arc(tx,ty,tr*Math.max(0,sc),0,7);c.fill()}
-if(hitA>0&&hitA<2){c.strokeStyle='rgba(255,79,0,'+(1-hitA/2)+')';c.beginPath();c.arc(tx,ty,tr*(1+hitA*1.4),0,7);c.stroke()}
-c.strokeStyle=ink;c.lineWidth=2;cross(c,px,py,9,3);
+c.fillStyle=bullC();c.beginPath();c.arc(cx,cy,home,0,7);c.fill();c.lineWidth=2;c.strokeStyle=onBullC();
+for(const r of[home*.62,home*.28]){c.beginPath();c.arc(cx,cy,r,0,7);c.stroke()}
+if(showT||t>=.62&&t<.7){c.fillStyle=acc();const sc=showT?Math.min(1,(t-.28)/.04):1-(t-.62)/.08;c.beginPath();c.arc(tx,ty,tr*Math.max(0,sc),0,7);c.fill()}
+if(hitA>0&&hitA<2){c.globalAlpha=1-hitA/2;c.strokeStyle=acc();c.beginPath();c.arc(tx,ty,tr*(1+hitA*1.4),0,7);c.stroke();c.globalAlpha=1}
+crossO(c,px,py,9,3,ink);
 }
+function crossO(c,x,y,a,g,ink){c.save();c.lineCap='square';c.strokeStyle=col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
 function cross(c,x,y,a,g){c.beginPath();c.moveTo(x-a,y);c.lineTo(x-g,y);c.moveTo(x+g,y);c.lineTo(x+a,y);c.moveTo(x,y-a);c.lineTo(x,y-g);c.moveTo(x,y+g);c.lineTo(x,y+a);c.stroke()}
 
 const fieldEl=$('field'),fx=fieldEl.getContext('2d');
@@ -437,24 +448,22 @@ c.setTransform(R.dpr,0,0,R.dpr,0,0);
 const cs=getComputedStyle(document.body),ink=cs.color,paper=getComputedStyle($('run')).backgroundColor;
 c.fillStyle=paper;c.fillRect(0,0,W,H);
 const prog=R.total?R.done/R.total:0;
-c.fillStyle='#ff4f00';c.fillRect(0,0,W*prog,4);
+c.fillStyle=acc();c.fillRect(0,0,W*prog,4);
 const t=R.trial;
 if(fp()){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
 if(R.state==='home'||R.state==='go'){
 const hr=homeR(),appear=Math.min(1,(now-R.homeT)/140),e1=1-Math.pow(1-appear,3),H0=at(0,0);
-if(H0){c.globalAlpha=R.state==='go'?.25:1;c.strokeStyle=ink;c.lineWidth=2.5;
-c.beginPath();c.arc(H0.x,H0.y,hr*H0.k*(.8+.2*e1),0,7);c.stroke();
-c.beginPath();c.arc(H0.x,H0.y,hr*H0.k*.55*(.8+.2*e1),0,7);c.stroke();
-c.fillStyle=ink;c.beginPath();c.arc(H0.x,H0.y,2.5,0,7);c.fill();c.globalAlpha=1}
+if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=bullC();c.beginPath();c.arc(H0.x,H0.y,rr,0,7);c.fill();
+c.strokeStyle=onBullC();c.lineWidth=2;c.beginPath();c.arc(H0.x,H0.y,rr*.62,0,7);c.stroke();c.beginPath();c.arc(H0.x,H0.y,rr*.28,0,7);c.stroke();c.globalAlpha=1}
 }
 if(R.state==='go'&&t&&t.tgt){
 const a=Math.min(1,(now-t.shownAt)/90),s=.7+.3*(1-Math.pow(1-a,3)),P=at(t.tgt.x,t.tgt.y);
-if(P){c.fillStyle='#ff4f00';c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*s,0,7);c.fill();
+if(P){c.fillStyle=acc();c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*s,0,7);c.fill();
 c.fillStyle='#fff';c.beginPath();c.arc(P.x,P.y,Math.max(1.5,tgtR()*P.k*.16),0,7);c.fill()}
 }
 R.fx=R.fx.filter(f=>now-f.t<320);
-for(const f of R.fx){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.strokeStyle=f.hit?'rgba(255,79,0,'+(1-u)+')':'rgba(128,128,128,'+(1-u)+')';c.lineWidth=3*(1-u)+1;c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*(1+u*1.6),0,7);c.stroke()}
-if(R.state!=='prep'){c.strokeStyle=ink;c.lineWidth=2;if(fp())cross(c,cx,cy,10,3);else cross(c,cx+R.pos.x,cy+R.pos.y,10,3)}
+for(const f of R.fx){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.globalAlpha=1-u;c.strokeStyle=f.hit?acc():'#888';c.lineWidth=3*(1-u)+1;c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*(1+u*1.6),0,7);c.stroke();c.globalAlpha=1}
+if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink);else crossO(c,cx+R.pos.x,cy+R.pos.y,10,3,ink)}
 }
 
 function abort(why){
@@ -592,9 +601,9 @@ for(let d=0;d<8;d++){const a=d*Math.PI/4;h+='<line x1="'+(c+Math.cos(a)*R0*.2)+'
 const pts=k=>r.per.map((p,d)=>{const a=d*Math.PI/4,q=rad(p[k]);return[(c+Math.cos(a)*q).toFixed(1),(c+Math.sin(a)*q).toFixed(1)]});
 const A=pts('rel'),B=pts('after');
 h+='<polygon class="pb" points="'+B.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+ink+'" stroke-width="2" stroke-dasharray="6 6"/>';
-h+='<polygon class="pa" points="'+A.map(p=>p.join(',')).join(' ')+'" fill="#ff4f00" fill-opacity=".14" stroke="#ff4f00" stroke-width="3" stroke-linejoin="round"/>';
-A.forEach((p,i)=>h+='<circle class="dot" style="--i:'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="#ff4f00" stroke="'+card+'" stroke-width="2"/>');
-r.per.forEach((p,d)=>{const a=d*Math.PI/4,lx=c+Math.cos(a)*R0*1.3,ly=c+Math.sin(a)*R0*1.3;h+='<text x="'+lx+'" y="'+(ly-4)+'" text-anchor="middle" font-family="Barlow,sans-serif" font-size="15" fill="'+ink+'">'+p.name+'</text><text x="'+lx+'" y="'+(ly+16)+'" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="20" fill="'+(Math.abs(p.rel-1)>=.03?'#ff4f00':ink)+'">'+Math.round(p.rel*100)+'%</text>'});
+h+='<polygon class="pa" points="'+A.map(p=>p.join(',')).join(' ')+'" fill="'+acc()+'" fill-opacity=".14" stroke="'+acc()+'" stroke-width="3" stroke-linejoin="round"/>';
+A.forEach((p,i)=>h+='<circle class="dot" style="--i:'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="7" fill="'+acc()+'" stroke="'+card+'" stroke-width="2"/>');
+r.per.forEach((p,d)=>{const a=d*Math.PI/4,lx=c+Math.cos(a)*R0*1.3,ly=c+Math.sin(a)*R0*1.3;h+='<text x="'+lx+'" y="'+(ly-4)+'" text-anchor="middle" font-family="Barlow,sans-serif" font-size="15" fill="'+ink+'">'+p.name+'</text><text x="'+lx+'" y="'+(ly+16)+'" text-anchor="middle" font-family="Barlow Condensed,sans-serif" font-weight="600" font-size="20" fill="'+(Math.abs(p.rel-1)>=.03?acc():ink)+'">'+Math.round(p.rel*100)+'%</text>'});
 svg.setAttribute('viewBox','0 0 '+S+' '+S);svg.innerHTML=h;
 if(anim){svg.querySelectorAll('.dot').forEach(d=>{d.style.opacity=0;d.style.transform='scale(.2)';d.style.transformOrigin=d.getAttribute('cx')+'px '+d.getAttribute('cy')+'px';d.style.transition='opacity .35s, transform .45s cubic-bezier(.2,.75,.2,1)';d.style.transitionDelay=(.15+(+d.style.getPropertyValue('--i'))*.06)+'s'});
 const pa=svg.querySelector('.pa'),pb=svg.querySelector('.pb');[pa,pb].forEach(p=>{p.style.opacity=0;p.style.transition='opacity .6s .55s'});
@@ -632,7 +641,7 @@ const pct=(1-Math.exp(-r.obs))*100,sig=r.p<=.05;
 $('verdictWord').textContent=sig?(r.obs>0?'It helps':'It hurts'):'No clear difference';
 $('verdictText').textContent=sig?(r.obs>0?'With the fix you landed targets '+pct.toFixed(1)+'% faster. Chance alone gives a gap this big in '+(r.p<.01?'under 1%':Math.round(r.p*100)+'%')+' of shuffles.':'With the fix you were '+Math.abs(pct).toFixed(1)+'% slower, and that is unlikely to be chance. Skip these values.'):'The gap was '+Math.abs(pct).toFixed(1)+'%, and shuffling the labels gives one that big '+Math.round(r.p*100)+'% of the time. Anything you felt was probably placebo, so the values aren\'t worth applying yet.';
 $('vApply').style.display=sig&&r.obs>0?'':'none';
-const rows=[['Time per target','From clicking the ring to clicking the target, lower is better',r.fix.mt,r.off.mt,x=>Math.round(x)+' ms',false],['Hit rate','First click on the target',r.fix.hit,r.off.hit,x=>Math.round(x*100)+'%',true],['Direction spread','How unevenly first flicks land, lower is better',r.fix.spread,r.off.spread,x=>x.toFixed(1)+'%',false]];
+const rows=[['Time per target','From clicking the bullseye to clicking the target, lower is better',r.fix.mt,r.off.mt,x=>Math.round(x)+' ms',false],['Hit rate','First click on the target',r.fix.hit,r.off.hit,x=>Math.round(x*100)+'%',true],['Direction spread','How unevenly first flicks land, lower is better',r.fix.spread,r.off.spread,x=>x.toFixed(1)+'%',false]];
 $('bars').innerHTML=rows.map(rw=>{const mx=Math.max(rw[2],rw[3])||1;return '<div class="bar"><h3>'+rw[0]+' <span class="small">· '+rw[1]+'</span></h3><div class="tr fix"><span>With fix</span><div class="tk"><i data-w="'+(rw[2]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[2])?rw[4](rw[2]):'-')+'</span></div><div class="tr"><span>Without</span><div class="tk"><i data-w="'+(rw[3]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[3])?rw[4](rw[3]):'-')+'</span></div></div>'}).join('');
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#bars i').forEach(i=>i.style.width=(Number.isFinite(+i.dataset.w)?i.dataset.w:0)+'%')));
 }
