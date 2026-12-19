@@ -35,6 +35,8 @@ button{cursor:pointer}
 .btn:hover{transform:translateY(-2px)}
 .btn:active{transform:translateY(1px) scale(.98)}
 .btn.hot{background:var(--hit);color:var(--paper)}
+.btn.sm{margin-top:14px;padding:8px 16px;min-height:38px;font-size:15px;border-radius:8px;background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.sm:hover{transform:none;box-shadow:inset 0 0 0 1px var(--mute)}
 .link{background:none;border:0;padding:10px 4px;min-height:44px;color:var(--mute);text-decoration:underline;text-underline-offset:4px}
 .back{position:absolute;top:18px;left:18px}
 .step{font-family:"Barlow Condensed",sans-serif;font-weight:500;font-size:18px;color:var(--mute);margin-bottom:12px}
@@ -291,11 +293,11 @@ pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18p
 <ol class="steps">
 <li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: download the RawAccel zip under Assets (not the green Code button), unzip it, run installer.exe and restart. It's a signed driver that Valorant, FACEIT and Quake Champions anti-cheat allow. If it won't install, it needs Windows 10 or 11 with the Visual C++ 2019 runtime and .NET Framework 4.7.2.</p></li>
 <li><p>Close the Raw Accel window if it's open, because clicking Apply there later replaces Octant's values. Then open the Raw Accel folder, click the address bar at the top of the window, type <b>powershell</b> and press Enter.</p></li>
-<li><div><p>Paste this command and press Enter. The first time, it saves a backup of your settings. Then it writes your five values and applies them. If a Raw Accel box says it generated a default settings file, click OK and it carries on. Your mouse changes about a second later.</p><label class="toggle"><input type="checkbox" id="boot">Re-apply after every restart (adds a shortcut to your Startup folder; your values come back a few seconds after you sign in)</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
+<li><div><p>Paste this command and press Enter. The first time, it saves a backup of your settings. Then it writes your five values and applies them. If a Raw Accel box says it generated a default settings file, click OK and it carries on. Your mouse changes about a second later.</p><label class="toggle"><input type="checkbox" id="boot">Keep these values after a restart. They come back on their own a few seconds after you sign in.</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
 <details class="manual"><summary>Prefer to edit the file by hand?</summary><p class="small">Open settings.json in Notepad, replace these five lines inside the profile, save, then drag settings.json onto writer.exe.</p><pre id="cfg"></pre><button class="btn" id="copy">Copy lines</button></details></div></li>
-<li><div><p>Check your fix on another day. Octant fills in your new values and measures what's left.</p><button class="btn" id="checkFix">Check my fix</button></div></li>
+<li><div><p>Check your fix on another day. Octant fills in your new values and measures what's left.</p><button class="btn sm" id="checkFix">Check my fix</button></div></li>
 </ol>
-<details class="manual"><summary>Undo everything</summary><p class="small">Paste this in PowerShell in the Raw Accel folder. It puts back your old settings and removes the Startup shortcut.</p><pre id="undo"></pre></details>
+<details class="manual"><summary>Undo everything</summary><p class="small">Paste this in PowerShell in the Raw Accel folder. It puts back your old settings and stops them coming back after a restart.</p><pre id="undo"></pre></details>
 <p class="small" id="applyWarn" style="margin-top:18px"></p>
 </div>
 </section>
@@ -352,9 +354,9 @@ function briefFor(mode){
 R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
-$('briefTitle').textContent=cal?'Flick, click, return':'Same task, two settings';
+$('briefTitle').textContent='Flick, click, return';
 const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.']]
-:[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant compares the two on its own.']];
+:[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant times every target and compares the two groups.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
 }

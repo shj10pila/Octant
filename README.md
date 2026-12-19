@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.11-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.11-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.12-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.12-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -119,7 +119,7 @@ That's the blind check's job. You don't know which rounds use the fix, so feelin
 <details>
 <summary><b>Does it keep changing while I play?</b></summary>
 
-No. The values stay the same until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them a few seconds after you sign in. You can untick that, and the apply page has a one-line undo.
+No. The values stay the same until you run Octant again. Raw Accel forgets settings when the PC restarts, so Octant puts them back on its own a few seconds after you sign in. You don't have to do anything. You can turn that off, and the apply page has a one-line undo.
 </details>
 
 <details>
