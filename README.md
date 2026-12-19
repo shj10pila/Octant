@@ -67,9 +67,15 @@ The test looks like a game. The crosshair stays in the middle and the view turns
 
 ## Matches your game exactly
 
-Octant turns the view by the same angle per mouse count as your game: counts × yaw × sensitivity. At CS2 sensitivity 0.35 and 1450 DPI, a 90 degree turn takes the same 20.5 cm of mouse travel in Octant and in CS2. It also uses your game's field of view, and you can pick native 16:9, 4:3 stretched or 4:3 black bars so targets look the way they do in game.
+Octant turns the view by the same angle per mouse count as your game: counts × yaw × sensitivity. You only enter your game and its sensitivity. Your DPI, Windows pointer speed, display scaling and browser zoom don't need entering, because Octant reads the raw mouse counts your game reads.
 
-Windows pointer speed is ignored, the same way CS2 ignores it, because Octant reads raw mouse input. If a browser can't give raw input, Octant uses the pointer speed you enter to cancel it out.
+At CS2 sensitivity 0.35, a 90 degree turn takes the same hand movement in Octant and in CS2 whatever DPI you use. Octant also uses your game's field of view, and you can pick native 16:9, 4:3 stretched or 4:3 black bars so targets look the way they do in game.
+
+| Browser | Result |
+|---|---|
+| Chrome, Edge, Brave, Opera | Exact: raw counts |
+| Firefox 152+, Safari 18.4+ | Raw counts, corrected for display scaling |
+| Older browsers | Octant won't run, since it would only get the Windows cursor with your speed and acceleration in it |
 
 ## Supported games
 
