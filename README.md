@@ -105,6 +105,12 @@ Octant itself is a web page and never touches your games. Raw Accel's FAQ says t
 </details>
 
 <details>
+<summary><b>I play tracking-heavy games. Is that a problem?</b></summary>
+
+Different speeds for left and right can make tracking a strafing target feel uneven. Tick **Tracking-safe** on the results page and Octant only changes overall vertical speed and rotation, keeping opposite directions equal. It fixes less of your pattern, and the results page says how much.
+</details>
+
+<details>
 <summary><b>How do I know it works for me?</b></summary>
 
 That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result, and most reviewers found the same with PureVector. Running the test again on another day also helps: Octant tells you when two runs agree.
@@ -113,7 +119,7 @@ That's the blind check's job. You don't know which rounds use the fix, so feelin
 <details>
 <summary><b>Does it keep changing while I play?</b></summary>
 
-No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel keeps them until you restart the PC. After a restart, drag settings.json onto writer.exe.
+No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them each time you sign in. You can untick that, and the apply page has a one-line undo.
 </details>
 
 <details>
@@ -121,7 +127,7 @@ No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel
 
 For every flick, Octant finds where the first fast movement ended: speed drops below 12% of its peak, or the mouse sends nothing for more than 12 ms. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. Clicks never affect this measurement. A target stays up until it's hit, or for 3 seconds.
 
-Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, and the change is under 15%.
+Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, the change is at least 2% (smaller changes do nothing you could feel) and under 15%.
 
 The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, tested against all 924 ways of labelling the blocks.
 
