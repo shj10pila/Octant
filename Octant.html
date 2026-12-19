@@ -101,6 +101,7 @@ summary:hover{color:var(--hit)}
 select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;font-size:19px;padding-right:48px}
 .toggle{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-weight:500}
 .toggle input{width:22px;height:22px;accent-color:var(--hit);cursor:pointer;flex:none}
+#poolSeg{margin:0 0 18px;display:inline-flex;width:auto;grid-template-columns:none}#poolSeg button{white-space:nowrap;padding:0 18px}
 .adv{margin:0 0 26px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .adv summary{list-style:none;cursor:pointer;min-height:56px;display:flex;align-items:center;justify-content:space-between;font-weight:600}
 .adv summary::-webkit-details-marker{display:none}
@@ -236,12 +237,14 @@ html.running,html.running body{overflow:hidden}
 </div>
 <div>
 <p class="step">Step 3 of 3</p>
+<div class="seg" id="poolSeg" role="group" aria-label="Which runs to show" hidden><button type="button" data-v="all" id="poolAll">Runs combined</button><button type="button" data-v="one">This run only</button></div>
 <h2 id="resTitle"></h2>
 <p id="resSub"></p>
 <div class="vals" id="vals"></div>
 <ul class="notes" id="notes"></ul>
+<details class="manual" id="howRead"><summary>How to read this</summary><ul class="notes"><li>Each dot shows how far your first flick went in that direction, compared with your average. 100% is your average, so 105% means flicks that way go 5% further than the rest.</li><li>The dashed line shows where the dots would sit after the fix. With no fix, it matches your average.</li><li>Octant only changes a value when the gap is bigger than your normal flick-to-flick variation and shows up in both halves of the run.</li><li>First-click hits, extra clicks and time to hit describe your clicking. They don't change your values.</li></ul></details>
 <label class="toggle" id="safeRow" hidden><input type="checkbox" id="safe">Tracking-safe: keep left and right, and up and down, at the same speed</label>
-<div class="row"><button class="btn hot" id="toBlind">Check it blind</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button></div>
+<div class="row"><button class="btn hot" id="toBlind">Check it blind</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button><button class="link" id="forget">Forget earlier runs</button></div>
 </div>
 </div>
 </div>
@@ -576,7 +579,7 @@ for(let i=1,j=0;i<s.length;i++){while(j<i-1&&s[i][0]-s[j+1][0]>=6)j++;const dt=s
 let seg=s.length-1;for(let i=i0+1;i<s.length;i++)if(s[i][0]-s[i-1][0]>12){seg=i-1;break}
 let ip=i0;for(let i=i0;i<=seg;i++)if(v[i]>v[ip])ip=i;
 const vp=v[ip];if(vp<=0)return{valid:false};
-let ie=seg;for(let i=ip+1;i<=seg;i++)if(v[i]<vp*.12){ie=i;break}
+let ie=seg,mn=vp,imn=ip;for(let i=ip+1;i<=seg;i++){if(v[i]<vp*.12){ie=i;break}if(v[i]<mn){mn=v[i];imn=i}else if(mn<vp*.6&&v[i]-mn>vp*.1){ie=imn;break}}
 const E={x:s[ie][1],y:s[ie][2]};
 let subs=0,up=false,corr=Infinity;for(let i=ie+1;i<s.length;i++){const sp=Math.abs(v[i]);if(!up&&sp>vp*.2){subs++;up=true;if(corr===Infinity)corr=s[i][0]}else if(up&&sp<vp*.08)up=false}
 const f=t.presses[0],rt=s[i0][0]-t.t0;
@@ -614,7 +617,7 @@ const k=fitK(tr,dRot),boots={R:[],L:[],D:[],U:[]};
 for(let b=0;b<250;b++){const kb=fitK(pickR(),dRot);for(const n in kb)boots[n].push(kb[n])}
 const ha=fitK(tr.filter(t=>t.round%2===1),dRot),hb=fitK(tr.filter(t=>t.round%2===0),dRot);
 const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);const g=d*shrink(d,se[n]);kf[n]=Math.abs(d)>Z*se[n]&&agree&&Math.abs(g)>=.02?Math.max(.85,Math.min(1.15,1+g)):1}
-return{k,kf,se,dRot}
+return{k,kf,se,dRot,rm,rse}
 }
 function splitHalf(tr){
 const rel=odd=>{const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d&&(t.round%2===1)===odd).map(t=>t.ratio)));const m=mean(v);return v.map(x=>x/m)};
@@ -629,6 +632,13 @@ if(safe){const h=(kf.R+kf.L)/2,v=(kf.D+kf.U)/2;kf={R:h,L:h,D:v,U:v}}
 const n=4/(kf.R+kf.L+kf.D+kf.U);
 return{rec:{out:Math.round(prev.out*kf.R*n),yx:+(prev.yx*kf.D/kf.R).toFixed(3),lr:+(prev.lr*kf.L/kf.R).toFixed(3),ud:+(prev.ud*kf.U/kf.D).toFixed(3),rot:+(prev.rot+dRot).toFixed(1)},fix:{R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:dRot}}}
 function afterFor(per,fix){per.forEach((p,d)=>{p.after=p.rel*gainFor(d,fix)});const am=mean(per.map(p=>p.after));per.forEach(p=>p.after/=am)}
+function analyseTrials(tr,prev,safe){
+const sol=solve(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);
+const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
+const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
+return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,cons:splitHalf(tr),noise:sd(tr.map(t=>t.ratio))*100,count:tr.length}}
+const packT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.E.x.toFixed(1),+t.E.y.toFixed(1),+t.T.x.toFixed(1),+t.T.y.toFixed(1)];
+const unpackT=(a,off)=>({dir:a[0],round:a[1]+off,ratio:a[2],angErr:a[3],E:{x:a[4],y:a[5]},T:{x:a[6],y:a[7]},valid:true});
 function finishRun(){
 R.state='done';clearTimeout(R.timer);document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
@@ -649,12 +659,24 @@ const sgn=v=>Math.abs(v-1)<1e-6?0:Math.sign(v-1);
 if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Matches your previous run from '+day+', which is a good sign the pattern is real.':'Doesn\'t match your previous run from '+day+'. Run it again on another day before applying anything.';res.agree=same}
 else res.hist='Run it again on another day. A pattern that shows up twice is the one worth trusting.';
 hist.push({when:res.when,rec,fix});store.set('history',hist.slice(-12));
-store.set('last',res);
-renderResults(res);show('results')
+const key=JSON.stringify([c.g.id,+c.sens.toFixed(4),+c.vfov.toFixed(2),c.disp,+c.ax.toFixed(6),+c.ay.toFixed(6),c.out,c.yx,c.lr,c.ud,c.rot]);let runs=store.get('runs',[]);
+const fmtD=w=>new Date(w).toDateString()===new Date(res.when).toDateString()?'earlier today':new Date(w).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const agrees=x=>{if(!x.k)return false;for(const n of['R','L','D','U']){const z=Math.abs(sol.k[n]-x.k[n])/Math.hypot(sol.se[n],x.se[n]);if(!(z<3))return false}return Math.abs(sol.rm-x.rm)/Math.hypot(sol.rse,x.rse)<3};
+const cand=runs.filter(x=>x.key===key&&res.when-x.when<30*864e5).slice(-4);
+const earlier=cand.filter(agrees).slice(-2),skipped=cand.filter(x=>!agrees(x)&&!earlier.includes(x));
+if(skipped.length)res.skipNote=(skipped.length===1?'Your run from '+fmtD(skipped[0].when)+' had':skipped.length+' earlier runs had')+' a different pattern, so Octant didn\'t combine '+(skipped.length===1?'it':'them')+'. If someone else used Octant on this PC, tap Forget earlier runs.';
+if(earlier.length){const pooled=tr.concat(...earlier.map((x,i)=>x.t.map(a=>unpackT(a,(i+1)*1000))));const a=analyseTrials(pooled,res.prev,safe);
+a.per.forEach((p,d)=>{p.fh=per[d].fh;p.refl=per[d].refl;p.mt=per[d].mt});
+const fmt=fmtD;
+res.pool={...res,...a,pooled:earlier.length+1,skipNote:res.skipNote,poolNote:(()=>{const ds=earlier.map(x=>fmt(x.when));const same=ds.every(d=>d==='earlier today');return'Combined from '+(earlier.length+1)+' runs'+(same?' made today':' ('+[...new Set(ds)].join(', ')+' and today)')+', '+pooled.length+' flicks in total.'})(),hist:null}}
+runs.push({key,when:res.when,t:tr.map(packT),k:sol.k,se:sol.se,rm:sol.rm,rse:sol.rse});store.set('runs',runs.slice(-6));
+store.set('last',res);$('forget').disabled=false;$('forget').textContent='Forget earlier runs';R.base=res;R.view=res.pool?'all':'one';
+renderResults(res.pool&&R.view==='all'?res.pool:res);show('results')
 }
 
 function renderResults(r){
-R.lastRes=r;
+if(R.base&&!$('forget').disabled)$('forget').hidden=!store.get('runs',[]).some(x=>x.when!==R.base.when);
+R.lastRes=r;const B=R.base;$('poolSeg').hidden=!(B&&B.pool);if(B&&B.pool){$('poolAll').textContent=B.pool.pooled+' runs combined';[...$('poolSeg').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.v===R.view))}
 R.fix=r.fix;
 const worst=r.per.reduce((a,b)=>Math.abs(b.rel-1)>Math.abs(a.rel-1)?b:a,r.per[0]);
 const pct=Math.round(Math.abs(worst.rel-1)*100);
@@ -667,7 +689,7 @@ const share=spreadB>0?Math.max(0,Math.round((1-spreadA/spreadB)*100)):0;
 if(changed){$('resTitle').textContent=(r.refine?'Still: ':'')+worst.name+' flicks '+(worst.rel<1?'land ':'go ')+pct+'% '+(worst.rel<1?'short':'too far');$('resSub').textContent=(r.refine?'Starting from the values you already use, a ':'A ')+'further fix cuts your direction spread from '.slice(r.refine?0:8)+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can fix about '+share+'% of your pattern'+(r.safe?' in tracking-safe mode, which keeps left and right, and up and down, at the same speed.':'. It can\'t set diagonals on their own, so they improve less.')}
 else if(r.safe&&rawChanged){$('resTitle').textContent='Tracking-safe leaves nothing to change';$('resSub').textContent='Your pattern is all left-against-right or up-against-down, and tracking-safe mode keeps opposite directions at the same speed. Turn it off to see the full fix.'}
 else if(r.refine){$('resTitle').textContent='Your fix is holding';$('resSub').textContent='With the Octant values you already use, no direction is off by more than your normal spread. Keep them.'}
-else if(pct>=3){$('resTitle').textContent='No pattern worth fixing yet';$('resSub').textContent='Your directions differ by up to '+pct+'%, but the two halves of the run disagreed or the gaps were within your normal spread, so Octant changes nothing. Run it again on another day to see if a pattern shows up.'}
+else if(pct>=3){$('resTitle').textContent='No pattern worth fixing yet';$('resSub').textContent='Your directions differ by up to '+pct+'%, but the two halves of the run disagreed or the gaps were within your normal spread, so Octant changes nothing. '+(r.pooled?'Run it again on another day: Octant combines your last 3 runs.':'Run it again on another day, and Octant will combine both runs for a clearer answer.')}
 else{$('resTitle').textContent='Your flicks land evenly in every direction';$('resSub').textContent='Direction spread is only '+spreadB.toFixed(1)+'%, so there is nothing to fix.'}
 $('toBlind').style.display=changed?'':'none';$('toApply').style.display=changed?'':'none';
 const V=[['Output DPI',r.rec.out,r.prev.out,0],['Y/X',r.rec.yx,r.prev.yx,3],['Left',r.rec.lr,r.prev.lr,3],['Up',r.rec.ud,r.prev.ud,3],['Rotation',r.rec.rot,r.prev.rot,1]];
@@ -678,6 +700,7 @@ const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
 if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
 if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit. The flick measurement ignores clicks, so this doesn\'t change your values.');
+if(r.skipNote)notes.unshift(r.skipNote);if(r.poolNote)notes.unshift(r.poolNote);
 if(Number.isFinite(r.noise))notes.push('Your first flicks vary by about ±'+Math.round(r.noise)+'% from one to the next'+(r.noise>15?', which is a lot, so only big direction differences can be trusted.':'.'));
 $('notes').innerHTML=notes.map(()=>'<li></li>').join('');[...$('notes').children].forEach((li,i)=>li.textContent=notes[i]);
 $('undo').textContent="if(Test-Path .\\settings.backup.json){Copy-Item .\\settings.backup.json .\\settings.json -Force;.\\writer.exe .\\settings.json};Remove-Item \"$([Environment]::GetFolderPath('Startup'))\\Octant Raw Accel.lnk\" -ErrorAction SilentlyContinue;Write-Host 'Octant undone.' -F Green";
@@ -713,7 +736,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.dot'
 
 $('toBlind').addEventListener('click',()=>{briefFor('ab');show('brief')});
 $('toApply').addEventListener('click',()=>show('apply'));
-$('safe').addEventListener('change',()=>{const r=R.lastRes;if(!r||!r.kf)return;r.safe=$('safe').checked;store.set('safe',r.safe);const b=buildFix(r.prev,r.kf,r.dRot,r.safe);r.rec=b.rec;r.fix=b.fix;afterFor(r.per,r.fix);store.set('last',r);renderResults(r)});
+$('forget').addEventListener('click',()=>{store.set('runs',[]);store.set('history',[]);const b=R.base;if(b){delete b.pool;b.skipNote=null;b.hist=null;R.view='one';renderResults(b)}$('forget').textContent='Earlier runs forgotten';$('forget').disabled=true});
+$('poolSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!R.base||!R.base.pool)return;R.view=b.dataset.v;renderResults(R.view==='all'?R.base.pool:R.base)});
+$('safe').addEventListener('change',()=>{const safe=$('safe').checked;store.set('safe',safe);for(const r of [R.base,R.base&&R.base.pool])if(r&&r.kf){r.safe=safe;const b=buildFix(r.prev,r.kf,r.dRot,safe);r.rec=b.rec;r.fix=b.fix;afterFor(r.per,r.fix)}store.set('last',R.base);renderResults(R.lastRes)});
 $('boot').addEventListener('change',()=>{store.set('boot',$('boot').checked);if(R.lastRes)renderResults(R.lastRes)});
 $('checkFix').addEventListener('click',()=>{const r=R.lastRes;if(!r)return;const m={cOut:r.rec.out,cYX:r.rec.yx,cLR:r.rec.lr,cUD:r.rec.ud,cRot:r.rec.rot};for(const k in m){$(k).value=m[k];store.set(k,String(m[k]))}$('hasPrev').checked=true;syncPrev();show('setup')});
 $('again').addEventListener('click',()=>{briefFor('cal');show('brief')});

@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.3-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.3-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.4-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.4-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -123,9 +123,15 @@ No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel
 </details>
 
 <details>
+<summary><b>Does Octant remember my earlier runs?</b></summary>
+
+Yes, in your browser on that PC. When you run it again with the same game, sensitivity, field of view and Raw Accel values within 30 days, Octant combines up to 3 runs, which cuts the noise and makes small patterns easier to trust. It only combines a run whose pattern agrees with today's within normal variation, so a friend using your PC or a changed setup doesn't get mixed in, and the results page says when a run was left out. You can switch to "This run only", or tap "Forget earlier runs". A different browser, a private window or clearing your browsing data starts fresh.
+</details>
+
+<details>
 <summary><b>Technical details</b></summary>
 
-For every flick, Octant finds where the first fast movement ended: speed drops below 12% of its peak, or the mouse sends nothing for more than 12 ms. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. Clicks never affect this measurement. A target stays up until it's hit, or for 3 seconds.
+For every flick, Octant finds where the first fast movement ended: speed drops below 12% of its peak, the mouse sends nothing for more than 12 ms, or speed dips under 60% of its peak and then rises again by 10% of the peak (a correction that started before the flick finished). A correction that blends in with no dip at all can't be separated by speed, so it counts as part of the flick. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. Clicks never affect this measurement. A target stays up until it's hit, or for 3 seconds.
 
 Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, the change is at least 2% (smaller changes do nothing you could feel) and under 15%.
 
@@ -137,6 +143,8 @@ Octant also records reaction time, where your first click landed, instinct click
 ## Testing
 
 `test/` drives the real page in headless Chrome with simulated players, through a hook that only exists when the test defines it. One player is a movement model (smooth flicks, aiming noise, reaction delays, corrections, instinct clicks, tremor, 1000 Hz whole-count reports). The other replays real strokes from the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge). Timestamps come from the simulator, so the test machine's own delays never touch the results.
+
+`test/flicks.py` feeds hand-built movements through the flick analysis: clean flicks at 125, 1000 and 8000 Hz, a stop-then-correct, an overshoot that loops back, jitter at the end, a slow careful approach and corrections that overlap the flick.
 
 With a player who overshoots left by 12%, falls 8% short going up and drifts 3 degrees, Octant returns values within about 0.01 of the ideal ones and the blind check says it helps. Players with no bias get no changes, and a made-up fix never comes out as helping.
 
