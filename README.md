@@ -119,7 +119,7 @@ That's the blind check's job. You don't know which rounds use the fix, so feelin
 <details>
 <summary><b>Does it keep changing while I play?</b></summary>
 
-No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them each time you sign in. You can untick that, and the apply page has a one-line undo.
+No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them a few seconds after you sign in. You can untick that, and the apply page has a one-line undo.
 </details>
 
 <details>
