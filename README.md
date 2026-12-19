@@ -16,7 +16,7 @@ The apply screen gives you one PowerShell command with your values filled in. Op
 
 ## The task
 
-Each trial works like Aimlabs' Spidershot, which is also what PureVector's calibration uses. You click a ring in the middle, an orange target appears at one of eight directions (with up to 6 degrees of jitter) and one of three distances (12, 19 or 26 degrees of turn), and you flick to it and click. The first round of eight is warm-up.
+Each trial works like Aimlabs' Spidershot, which is also what PureVector's calibration uses. You click a bullseye in the middle, a blue target appears at one of eight directions (with up to 6 degrees of jitter) and one of three distances (12, 19 or 26 degrees of turn), and you flick to it and click. The first round of eight is warm-up.
 
 For every flick Octant finds where the first, fast part of the movement ended, before any correction. That point is where speed drops below 12% of its peak, or where the mouse stops sending movement for more than 12 ms (a mouse sends nothing while it's still). Flicks that land under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped.
 
@@ -30,13 +30,13 @@ A value only changes when all of these hold:
 2. The odd and even rounds agree on the direction of the change.
 3. The change is shrunk toward 1 in proportion to its noise and capped at 15%.
 
-Results are drawn on a paper target: the orange shape is where your first flicks land per direction, the dashed shape is what the values should give. Because Raw Accel only has left, right, up and down, diagonals improve less than the cardinal directions.
+Results are drawn on a paper target: the blue shape is where your first flicks land per direction, the dashed shape is what the values should give. Because Raw Accel only has left, right, up and down, diagonals improve less than the cardinal directions.
 
 Each run is saved in your browser, and Octant tells you whether the new run agrees with your previous one. Changes that show up twice are the ones worth applying.
 
 ## The blind check
 
-The blind check runs 13 blocks of 8 flicks. The first block is warm-up. Of the other 12, a random 6 apply your correction inside the page and 6 don't, and you aren't told which. The score is time per target (from clicking the ring to clicking the target), averaged per block on a log scale. Octant tries all 924 ways of labelling 6 of the 12 blocks as corrected and reports how often chance alone gives a gap as big as yours. Mixed order means warming up and getting tired hit both settings equally, and the check uses new flicks, so a lucky calibration can't make itself look good.
+The blind check runs 13 blocks of 8 flicks. The first block is warm-up. Of the other 12, a random 6 apply your correction inside the page and 6 don't, and you aren't told which. The score is time per target (from clicking the bullseye to clicking the target), averaged per block on a log scale. Octant tries all 924 ways of labelling 6 of the 12 blocks as corrected and reports how often chance alone gives a gap as big as yours. Mixed order means warming up and getting tired hit both settings equally, and the check uses new flicks, so a lucky calibration can't make itself look good.
 
 ## Testing
 
