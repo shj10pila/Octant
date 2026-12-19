@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
-    <img src="docs/banner.svg" alt="Octant, beta. Finds the directions your flicks land short or go too far, and evens them out on any mouse." width="100%">
+    <img src="docs/banner.svg" alt="Octant, beta. Finds the directions your flicks land short or go too far, and evens them out on any mouse.">
   </picture>
 </p>
 
@@ -22,7 +22,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/test-dark.png">
-    <img src="docs/test.png" alt="Octant test: click the bullseye, flick to the blue target" width="100%">
+    <img src="docs/test.png" alt="Octant test: click the bullseye, flick to the blue target">
   </picture>
 </p>
 
@@ -39,7 +39,7 @@ Octant is in beta. If a result looks wrong, open an issue with a screenshot of y
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/steps-dark.svg">
-  <img src="docs/steps.svg" alt="1 Flick, 2 Measure, 3 Check, 4 Apply" width="100%">
+  <img src="docs/steps.svg" alt="1 Flick, 2 Measure, 3 Check, 4 Apply">
 </picture>
 
 Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures that the way PureVector's calibration does, with a click-the-centre, flick-to-the-target drill like Aimlabs' Spidershot, and turns it into settings for Raw Accel, a free signed mouse driver that applies them in every game.
