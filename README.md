@@ -1,32 +1,50 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/intro-dark.png">
-    <img src="docs/intro.png" alt="Octant start screen with a shooting target" width="720">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
+    <img src="docs/banner.svg" alt="Octant, beta. Finds the directions your flicks land short or go too far, and evens them out on any mouse." width="100%">
   </picture>
 </p>
 
-<h1 align="center">Octant</h1>
-
-<p align="center">Find the directions your flicks land short or go too far, then fix them on any mouse.<br>A free, open alternative to Corsair PureVector.</p>
-
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download_Octant-1d4ed8?style=for-the-badge&logo=github&logoColor=white" alt="Download Octant"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.0-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.0-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
+<p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
+
 <p align="center">
+  <img src="https://img.shields.io/badge/status-beta-7c9cff?style=flat-square" alt="Beta">
   <img src="https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows">
   <img src="https://img.shields.io/badge/Chrome_or_Edge-000?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome or Edge">
   <img src="https://img.shields.io/badge/License-MIT-000?style=flat-square" alt="MIT license">
 </p>
 
-<p align="center"><img src="docs/test.gif" alt="Octant test: click the black bullseye, flick to the blue target" width="720"></p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/test-dark.png">
+    <img src="docs/test.png" alt="Octant test: click the bullseye, flick to the blue target" width="100%">
+  </picture>
+</p>
 
 ## How to use it
 
-1. Click **Download Octant** above and unzip the folder.
-2. Double-click `index.html`. It opens in your browser.
+1. Download **Octant.html**.
+2. Double-click it. It opens in your browser.
 3. Pick your game, type your sensitivity, and play the 3-minute test.
 4. If Octant finds a pattern, run the blind check. If it says **It helps**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
+
+Octant is in beta. If a result looks wrong, open an issue with a screenshot of your results page.
+
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/steps-dark.svg">
+  <img src="docs/steps.svg" alt="1 Flick, 2 Measure, 3 Check, 4 Apply" width="100%">
+</picture>
+
+Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures that the way PureVector's calibration does, with a click-the-centre, flick-to-the-target drill like Aimlabs' Spidershot, and turns it into settings for Raw Accel, a free signed mouse driver that applies them in every game.
+
+The test looks like a game. The crosshair stays in the middle and the view turns, using your game's field of view and the same hand movement per degree as your game.
 
 ## What you get
 
@@ -47,23 +65,6 @@
     <td>Backs up your Raw Accel settings, writes the values and applies them. Nothing to edit by hand.</td>
   </tr>
 </table>
-
-## How it works
-
-```mermaid
-flowchart LR
-    A[Flick to 128 targets] --> B[Find where each first flick stops]
-    B --> C{Same pattern in both halves of the run?}
-    C -- yes --> D[Five Raw Accel values]
-    C -- no --> E[Nothing changes]
-    D --> F[Blind check with and without the fix]
-    F -- faster --> G[Apply]
-    F -- not faster --> E
-```
-
-Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures that the way PureVector's calibration does, with a click-the-centre, flick-to-the-target drill like Aimlabs' Spidershot, and turns it into settings for Raw Accel, a free signed mouse driver that applies them in every game.
-
-The test looks like a game. The crosshair stays in the middle and the view turns, using your game's field of view and the same hand movement per degree as your game.
 
 ## Matches your game exactly
 
@@ -86,6 +87,8 @@ At CS2 sensitivity 0.35, a 90 degree turn takes the same hand movement in Octant
 | Overwatch 2, Call of Duty (MW3, Warzone, BO6) | 0.0066 |
 | Fortnite | 0.005555 |
 | Any other game | enter your cm/360 and DPI |
+
+Changed your FOV, m_yaw or m_pitch, or use a different Y sensitivity in Fortnite? Open **Advanced** on the setup page.
 
 ## Questions
 
@@ -111,12 +114,6 @@ That's the blind check's job. You don't know which rounds use the fix, so feelin
 <summary><b>Does it keep changing while I play?</b></summary>
 
 No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel keeps them until you restart the PC. After a restart, drag settings.json onto writer.exe.
-</details>
-
-<details>
-<summary><b>Why can't it run on claude.ai or inside other sites?</b></summary>
-
-Octant needs to lock the mouse so every run turns like your game. Pages shown inside other sites usually block that, so open the downloaded file directly.
 </details>
 
 <details>

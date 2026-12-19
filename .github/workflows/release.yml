@@ -1,0 +1,25 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Octant.zip
+        run: |
+          mkdir Octant
+          cp -r Octant.html README.md LICENSE docs test Octant/
+          zip -r Octant.zip Octant
+      - uses: softprops/action-gh-release@v2
+        with:
+          prerelease: ${{ contains(github.ref_name, 'beta') }}
+          files: |
+            Octant.html
+            Octant.zip
+          body: |
+            **Octant.html** is all you need: download it, double-click it, and run the test in Chrome or Edge.
+            **Octant.zip** has everything: Octant.html, the README, the simulated-player tests and the docs images.

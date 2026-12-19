@@ -48,19 +48,19 @@ async (opt) => {
     return segment({ x: 0, y: 0 }, handMap(T), durMs);
   }
   async function waitState(s, ms = 8000) { const t0 = performance.now(); while (R.state !== s) { if (performance.now() - t0 > ms) return false; if (R.state === 'done' || R.state === 'aborted') return false; await sleep(5); } return true; }
-  const toHome = () => { const p = { x: -R.pos.x / R.scale, y: -R.pos.y / R.scale }; emit(segment({ x: 0, y: 0 }, p, 160)); };
+  const toHome = () => { const p = { x: -R.pos.x / R.sx, y: -R.pos.y / R.sy }; emit(segment({ x: 0, y: 0 }, p, 160)); };
   const W = O.tgtR();
   let n = 0;
   while (true) {
     if (!(await waitState('home'))) break;
     vt += 120 + rnd() * 80;
     toHome();
-    if (Math.hypot(R.pos.x, R.pos.y) > O.homeR()) emit(segment({ x: 0, y: 0 }, { x: -R.pos.x / R.scale, y: -R.pos.y / R.scale }, 40));
+    if (Math.hypot(R.pos.x, R.pos.y) > O.homeR()) emit(segment({ x: 0, y: 0 }, { x: -R.pos.x / R.sx, y: -R.pos.y / R.sy }, 40));
     vt += 60 + rnd() * 60;
     O.press(vt);
     if (R.state !== 'go') continue;
     const t = R.trial;
-    const Tpx = { x: t.tgt.x - R.pos.x, y: t.tgt.y - R.pos.y }, T = { x: Tpx.x / R.scale, y: Tpx.y / R.scale }, Apx = Math.hypot(Tpx.x, Tpx.y);
+    const Tpx = { x: t.tgt.x - R.pos.x, y: t.tgt.y - R.pos.y }, T = { x: Tpx.x / R.sx, y: Tpx.y / R.sy }, Apx = Math.hypot(Tpx.x, Tpx.y);
     vt += 170 + rnd() * 90 + (opt.slow || 0);
     const ID = Math.log2(Apx / (2 * W) + 1), primDur = (110 + 55 * ID) * (0.9 + rnd() * 0.2);
     const L = Math.hypot(T.x, T.y), ux = T.x / L, uy = T.y / L;
@@ -77,16 +77,16 @@ async (opt) => {
       const err = { x: (t.tgt.x - R.pos.x), y: (t.tgt.y - R.pos.y) };
       if (Math.hypot(err.x, err.y) <= W * 0.6) break;
       vt += 110 + rnd() * 90;
-      const e = { x: err.x / R.scale, y: err.y / R.scale }, el = Math.hypot(e.x, e.y);
+      const e = { x: err.x / R.sx, y: err.y / R.sy }, el = Math.hypot(e.x, e.y);
       const want = { x: e.x * (1 + gauss() * 0.08), y: e.y * (1 + gauss() * 0.08) };
       const hand = rot({ x: want.x / (want.x >= 0 ? H.R : H.L) * (want.x >= 0 ? H.R : H.L), y: want.y }, 0);
-      emit(segment({ x: 0, y: 0 }, hand, 90 + 25 * Math.log2(el * R.scale / (2 * W) + 1)));
+      emit(segment({ x: 0, y: 0 }, hand, 90 + 25 * Math.log2(el * R.sx / (2 * W) + 1)));
     }
     vt += 40 + rnd() * 50;
-    if (opt.missRate && rnd() < opt.missRate) emit(segment({ x: 0, y: 0 }, { x: (rnd() - .5) * 3 * W / R.scale, y: (rnd() - .5) * 3 * W / R.scale }, 30));
+    if (opt.missRate && rnd() < opt.missRate) emit(segment({ x: 0, y: 0 }, { x: (rnd() - .5) * 3 * W / R.sx, y: (rnd() - .5) * 3 * W / R.sy }, 30));
     O.press(vt);
     for (let k = 0; k < 3 && R.trial === t && R.state === 'go'; k++) {
-      const err = { x: (t.tgt.x - R.pos.x) / R.scale, y: (t.tgt.y - R.pos.y) / R.scale };
+      const err = { x: (t.tgt.x - R.pos.x) / R.sx, y: (t.tgt.y - R.pos.y) / R.sy };
       vt += 120; emit(segment({ x: 0, y: 0 }, err, 80)); vt += 40; O.press(vt);
     }
     n++;
