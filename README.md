@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.10-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.10-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.11-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.11-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -42,7 +42,7 @@ Octant is in beta. If a result looks wrong, open an issue with a screenshot of y
   <img src="docs/steps.svg" alt="1 Flick, 2 Measure, 3 Check, 4 Apply">
 </picture>
 
-Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures that the way PureVector's calibration does, with a click-the-centre, flick-to-the-target drill like Aimlabs' Spidershot, and turns it into settings for Raw Accel, a free signed mouse driver that applies them in every game.
+Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures it with a drill: click the bullseye in the middle, then flick to a target in one of eight directions. It turns the result into settings for Raw Accel, a free signed mouse driver that applies them in every game.
 
 The test looks like a game. The crosshair stays in the middle and the view turns, using your game's field of view and the same hand movement per degree as your game.
 
@@ -61,7 +61,7 @@ The test looks like a game. The crosshair stays in the middle and the view turns
   </tr>
   <tr>
     <td>Where your first flick lands in eight directions, compared with your own average, plus the five Raw Accel values that even it out.</td>
-    <td>Half the rounds secretly use your fix. Octant only says it helps if you were really faster with it, by more than luck would give.</td>
+    <td>13 blocks of 8 flicks, with the fix on in some and off in others. Octant only says it helps if your times with the fix beat the others by more than luck would give.</td>
     <td>Backs up your Raw Accel settings, writes the values and applies them. Nothing to edit by hand.</td>
   </tr>
 </table>
@@ -113,13 +113,13 @@ Different speeds for left and right can make tracking a strafing target feel une
 <details>
 <summary><b>How do I know it works for me?</b></summary>
 
-That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result, and most reviewers found the same with PureVector. Running the test again on another day also helps: Octant tells you when two runs agree.
+That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result and means your current settings already work for you. Running the test again on another day also helps: Octant tells you when two runs agree.
 </details>
 
 <details>
 <summary><b>Does it keep changing while I play?</b></summary>
 
-No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them a few seconds after you sign in. You can untick that, and the apply page has a one-line undo.
+No. The values stay the same until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them a few seconds after you sign in. You can untick that, and the apply page has a one-line undo.
 </details>
 
 <details>
