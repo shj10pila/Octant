@@ -390,7 +390,7 @@ crossO(c,px,py,9,3,DC.ink,DC.paper);
 function crossO(c,x,y,a,g,ink,paper){c.save();c.lineCap='square';c.strokeStyle=paper||col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
 function cross(c,x,y,a,g){c.beginPath();c.moveTo(x-a,y);c.lineTo(x-g,y);c.moveTo(x+g,y);c.lineTo(x+a,y);c.moveTo(x,y-a);c.lineTo(x,y-g);c.moveTo(x,y+g);c.lineTo(x,y+a);c.stroke()}
 
-const fieldEl=$('field'),fx=fieldEl.getContext('2d');
+const fieldEl=$('field'),fx=fieldEl.getContext('2d',{alpha:false,desynchronized:true});
 const R={mode:'cal',state:'idle',input:'none',queue:[],trial:null,trials:[],pos:{x:0,y:0},real:{x:0,y:0},W:0,H:0,dpr:1,scale:1,ppd:10,fix:null,fx:[],raf:0,timer:0,size:null,total:0,done:0,homeT:0};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
