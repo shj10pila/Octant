@@ -2,7 +2,7 @@ import asyncio, json, os, sys
 from playwright.async_api import async_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PAGE = 'file://' + os.path.join(os.path.dirname(HERE), 'index.html')
+PAGE = 'file://' + os.path.join(os.path.dirname(HERE), 'Octant.html')
 PLAYER = open(os.path.join(HERE, 'player.js')).read()
 STROKES = json.load(open(os.path.join(HERE, 'strokes.json')))[:700]
 CHROME = os.environ.get('CHROME', '/usr/bin/google-chrome')
