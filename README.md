@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.7-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.7-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.8-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.8-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -120,6 +120,14 @@ That's the blind check's job. You don't know which rounds use the fix, so feelin
 <summary><b>Does it keep changing while I play?</b></summary>
 
 No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel forgets settings when the PC restarts, so the apply command adds a shortcut to your Startup folder that re-applies them a few seconds after you sign in. You can untick that, and the apply page has a one-line undo.
+</details>
+
+<details>
+<summary><b>Is there input delay compared with my game?</b></summary>
+
+A little, and it doesn't change your results. A browser shows frames through its own display pipeline, which usually adds a frame or two compared with a game running uncapped with V-Sync off. Octant draws on a low-latency canvas that skips most of that pipeline, and its own code takes about 0.2 ms per frame. The turn amount per mouse count is exact either way.
+
+What Octant measures is where your first flick lands in each direction compared with the others. A delay affects every direction the same way, so it cancels out. In tests with simulated players seeing the screen 50 and 100 ms late, the values stayed the same within normal noise and only the time per target went up. The blind check runs both halves with the same delay, so that comparison stays fair too.
 </details>
 
 <details>

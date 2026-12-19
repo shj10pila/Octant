@@ -391,7 +391,7 @@ crossO(c,px,py,9,3,DC.ink,DC.paper);
 function crossO(c,x,y,a,g,ink,paper){c.save();c.lineCap='square';c.strokeStyle=paper||col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
 function cross(c,x,y,a,g){c.beginPath();c.moveTo(x-a,y);c.lineTo(x-g,y);c.moveTo(x+g,y);c.lineTo(x+a,y);c.moveTo(x,y-a);c.lineTo(x,y-g);c.moveTo(x,y+g);c.lineTo(x,y+a);c.stroke()}
 
-const fieldEl=$('field'),fx=fieldEl.getContext('2d');
+const fieldEl=$('field'),fx=fieldEl.getContext('2d',{alpha:false,desynchronized:true});
 const R={mode:'cal',state:'idle',input:'none',queue:[],trial:null,trials:[],pos:{x:0,y:0},real:{x:0,y:0},W:0,H:0,dpr:1,scale:1,ppd:10,fix:null,fx:[],raf:0,timer:0,size:null,total:0,done:0,homeT:0};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -782,5 +782,6 @@ show('intro');
 if(window.__octantTest)Object.assign(__octantTest,{R,move:(dx,dy,ts)=>onMove(dx,dy,ts),press,homeR,tgtR,show});
 }
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
