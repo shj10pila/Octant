@@ -20,6 +20,8 @@ Each trial works like Aimlabs' Spidershot, which is also what PureVector's calib
 
 For every flick Octant finds where the first, fast part of the movement ended, before any correction. That point is where speed drops below 12% of its peak, or where the mouse stops sending movement for more than 12 ms (a mouse sends nothing while it's still). Flicks that land under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped.
 
+A target stays up until you hit it, or for 3 seconds. Clicks never affect the flick measurement. Octant also records reaction time, where your first click landed, whether it was an instinct click (fired within 0.1 s of the flick stopping) or a confirmed one, extra clicks before the hit, and time to hit. These show per direction on the results target and in the blind check.
+
 ## From flicks to values
 
 Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those. For each half of the plane it takes the ratio between where the target was and where the first flick landed, using the matching part of every flick that points that way, diagonals included, and keeps the median. Rotation is the median sideways drift on horizontal flicks. The four values are scaled to average 1, so your overall sensitivity stays the same.
