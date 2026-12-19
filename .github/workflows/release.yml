@@ -1,7 +1,9 @@
 name: Release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: [VERSION]
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -9,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Read version
+        id: v
+        run: echo "tag=v$(tr -d '[:space:]' < VERSION)" >> "$GITHUB_OUTPUT"
       - name: Build Octant.zip
         run: |
           mkdir Octant
@@ -16,7 +21,10 @@ jobs:
           zip -r Octant.zip Octant
       - uses: softprops/action-gh-release@v2
         with:
-          prerelease: ${{ contains(github.ref_name, 'beta') }}
+          tag_name: ${{ steps.v.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Octant ${{ steps.v.outputs.tag }}
+          prerelease: ${{ contains(steps.v.outputs.tag, 'beta') }}
           files: |
             Octant.html
             Octant.zip
