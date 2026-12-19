@@ -54,7 +54,14 @@ button{cursor:pointer}
 .begin{margin:6px 0 0;font-weight:600;transition:color .2s}
 #bigTarget:hover+.begin{color:var(--hit)}
 .howto{max-width:620px;margin:34px auto 0;text-align:left;color:var(--mute);font-size:16px}
-.howto summary{cursor:pointer;color:var(--ink);font-weight:600;text-align:center;list-style:none;min-height:44px}
+:root{interpolate-size:allow-keywords}
+details::details-content{height:0;opacity:0;overflow:hidden;transition:height .4s var(--ease),opacity .3s,content-visibility .4s allow-discrete}
+details[open]::details-content{height:auto;opacity:1}
+summary{transition:color .2s}
+summary::after{content:"";display:inline-block;width:7px;height:7px;margin-left:10px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .3s var(--ease)}
+details[open]>summary::after{transform:translateY(1px) rotate(225deg)}
+summary:hover{color:var(--hit)}
+.howto summary{cursor:pointer;color:var(--ink);font-weight:600;text-align:center;list-style:none;min-height:44px;display:flex;align-items:center;justify-content:center}
 .howto summary::-webkit-details-marker{display:none}
 .howto p{margin:10px 0}
 </style>
@@ -245,7 +252,7 @@ html.running,html.running body{overflow:hidden}
 pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.65;overflow-x:auto;margin:12px 0 10px}
 .small{font-size:15px;color:var(--mute)}
 #ps{white-space:pre-wrap;word-break:break-all}
-.manual{margin-top:16px}.manual summary{cursor:pointer;color:var(--mute);min-height:44px;padding-top:10px}
+.manual{margin-top:16px}.manual summary{cursor:pointer;color:var(--mute);min-height:44px;padding-top:10px;list-style:none}.manual summary::-webkit-details-marker{display:none}
 .small a,.steps a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--hit)}
 </style>
 <section class="screen" id="apply">
