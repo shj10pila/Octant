@@ -148,12 +148,16 @@ button{cursor:pointer}
 #count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:min(34vw,320px);color:var(--ink);opacity:0}
 #count.tick{animation:tick .9s var(--ease)}
 @keyframes tick{0%{opacity:0;transform:scale(1.35)}25%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.92)}}
+#lockAsk{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:6px;pointer-events:none}#lockAsk[hidden]{display:none}#lockAsk b{font-family:"Barlow Condensed",sans-serif;font-size:56px;font-weight:600}#lockAsk span{color:var(--mute)}
+html.running,html.running body{overflow:hidden}
+#run{overflow:hidden!important}
 #runNote{position:absolute;left:0;right:0;bottom:22px;text-align:center;color:var(--mute);font-size:15px;pointer-events:none}
 </style>
 <section class="screen" id="run">
 <canvas id="field"></canvas>
 <div id="count"></div>
 <p id="runNote"></p>
+<div id="lockAsk" hidden><b>Click anywhere</b><span>to lock the mouse and start</span></div>
 </section>
 
 <style>
@@ -298,8 +302,8 @@ R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
 $('briefTitle').textContent=cal?'Flick, click, return':'Same task, two settings';
-const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.'],['No pausing.','Pressing Esc or leaving fullscreen cancels the run.']]
-:[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random. Octant won\'t tell you which until the end.'],['Aim the way you normally would.','Trying to guess the setting only adds noise.'],['No pausing.','Esc or leaving fullscreen cancels the run.']];
+const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.']]
+:[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant compares the two on its own.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
 }
@@ -328,7 +332,7 @@ if(showT||t>=.62&&t<.7){c.fillStyle=acc();const sc=showT?Math.min(1,(t-.28)/.04)
 if(hitA>0&&hitA<2){c.globalAlpha=1-hitA/2;c.strokeStyle=acc();c.beginPath();c.arc(tx,ty,tr*(1+hitA*1.4),0,7);c.stroke();c.globalAlpha=1}
 crossO(c,px,py,9,3,ink);
 }
-function crossO(c,x,y,a,g,ink){c.save();c.lineCap='square';c.strokeStyle=col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
+function crossO(c,x,y,a,g,ink,paper){c.save();c.lineCap='square';c.strokeStyle=paper||col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
 function cross(c,x,y,a,g){c.beginPath();c.moveTo(x-a,y);c.lineTo(x-g,y);c.moveTo(x+g,y);c.lineTo(x+a,y);c.moveTo(x,y-a);c.lineTo(x,y-g);c.moveTo(x,y+g);c.lineTo(x,y+a);c.stroke()}
 
 const fieldEl=$('field'),fx=fieldEl.getContext('2d');
@@ -359,37 +363,48 @@ function at(wx,wy){if(!fp())return{x:R.W/2+wx,y:R.H/2+wy,k:1};return proj(wx,wy)
 
 $('startRun').addEventListener('click',()=>beginRun());
 
-async function beginRun(){
+function beginRun(){
 const c=cfg();
-const root=$('run');
-show('run');
+show('run');document.documentElement.classList.add('running');
 R.trials=[];R.fx=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
-let fs=false;
-try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});fs=!!document.fullscreenElement}catch(e){fs=false}
-R.input='free';
-if(window.__octantTest&&__octantTest.forceInput)R.input=__octantTest.forceInput;
-else try{await fieldEl.requestPointerLock({unadjustedMovement:true});R.input='raw'}catch(e){try{await fieldEl.requestPointerLock();R.input='locked'}catch(e2){R.input='free'}}
-await new Promise(r=>setTimeout(r,60));
-sizeField();R.size=[R.W,R.H];R.fs=fs;
-R.ppd=R.W/c.g.fov;R.fov=c.g.fov;
-R.scale=R.input==='free'?1:c.g.yaw*c.sens*R.ppd;
-R.pos={x:0,y:0};
-$('runNote').textContent=R.input==='free'?'This window can\'t lock the mouse, so Octant follows your cursor. Turn off Enhance pointer precision in Windows for the most accurate result.':'';
+const test=window.__octantTest&&__octantTest.forceInput;
+const lockP=test?Promise.resolve(test):tryLock(true);
+let fsP=Promise.resolve();
+if(!document.fullscreenElement){try{fsP=document.documentElement.requestFullscreen({navigationUI:'hide'}).catch(()=>{})}catch(e){}}
+Promise.all([fsP,lockP]).then(async([,mode])=>{
+if(!test&&(mode==='free'||document.pointerLockElement!==fieldEl))mode=await clickToLock();
+if(R.state!=='prep')return;
+R.input=mode;R.fs=!!document.fullscreenElement;
+await new Promise(r=>setTimeout(r,80));
+sizeField();R.size=[R.W,R.H];R.ppd=R.W/c.g.fov;R.fov=c.g.fov;
+R.scale=R.input==='free'?1:c.g.yaw*c.sens*R.ppd;R.pos=R.input==='free'?{x:R.real.x,y:R.real.y}:{x:0,y:0};lastC=null;
+cacheColors();
 if(!R.raf)R.raf=requestAnimationFrame(frame);
 await countdown();
 if(R.state!=='prep')return;
-$('runNote').textContent='';
 nextTrial();
+});
 }
-
+function tryLock(raw){
+try{const p=raw?fieldEl.requestPointerLock({unadjustedMovement:true}):fieldEl.requestPointerLock();
+if(!p||!p.then)return new Promise(r=>setTimeout(()=>r(document.pointerLockElement===fieldEl?'locked':'free'),150));
+return p.then(()=>raw?'raw':'locked').catch(e=>raw&&e&&e.name==='NotSupportedError'?tryLock(false):'free')}catch(e){return Promise.resolve('free')}
+}
+function clickToLock(){return new Promise(res=>{
+let tries=0;$('lockAsk').hidden=false;
+const go=()=>{tries++;tryLock(true).then(m=>{if(m!=='free'||tries>=2){$('lockAsk').hidden=true;fieldEl.removeEventListener('mousedown',go);res(m)}})};
+fieldEl.addEventListener('mousedown',go);
+})}
+let C={};
+function cacheColors(){C={ink:col('--ink'),paper:col('--paper'),acc:acc(),bull:bullC(),onbull:onBullC()}}
 function countdown(){return new Promise(res=>{let n=3;const el=$('count');const step=()=>{if(R.state!=='prep'){el.textContent='';return res()}if(n===0){el.textContent='';return res()}el.textContent=n;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');n--;R.timer=setTimeout(step,900)};step()})}
 
 function nextTrial(){
 if(!R.queue.length){finishRun();return}
 const q=R.queue.shift();
-R.trial={...q,phase:'home',samples:[],cum:{x:0,y:0},shownAt:0};
+R.trial={...q,phase:'home',samples:[],cum:{x:0,y:0},shownAt:0,misses:0};
 R.state='home';R.homeT=performance.now();
-if(R.input==='free')R.pos={x:R.real.x,y:R.real.y};
+if(R.input==='free'&&R.mode==='ab')R.pos={x:R.real.x,y:R.real.y};
 }
 
 function aimTarget(t){
@@ -398,8 +413,9 @@ const amp=Math.min(t.amp*R.ppd,maxAmpPx());
 return{x:Math.cos(a)*amp,y:Math.sin(a)*amp}
 }
 
+let lastC=null;
 function onMove(dx,dy,ts,cx,cy){
-if(R.input==='free'&&cx!=null){R.real.x=cx-R.W/2;R.real.y=cy-R.H/2}
+if(R.input==='free'&&cx!=null){const rx=cx-R.W/2,ry=cy-R.H/2;if(lastC){dx=rx-lastC.x;dy=ry-lastC.y}lastC={x:rx,y:ry};R.real.x=rx;R.real.y=ry;if(!dx&&!dy)return}
 if(R.state!=='home'&&R.state!=='go')return;
 const t=R.trial;
 if(R.mode==='ab'&&t.cond==='fix'&&R.fix){const f=R.fix,r=rot({x:dx,y:dy},f.rot);dx=r.x*(r.x>=0?f.R:f.L)*f.n;dy=r.y*(r.y>=0?f.D:f.U)*f.n}
@@ -421,10 +437,10 @@ const t=R.trial;if(!t)return;
 if(R.state==='home'){
 if(onTarget(0,0,homeR())){
 t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.now();R.state='go';
-R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},2600)
+R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},3000)
 }
 return}
-if(R.state==='go'){const hit=onTarget(t.tgt.x,t.tgt.y,tgtR());endTrial(hit,false,ts)}
+if(R.state==='go'){if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;R.fx.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
@@ -434,10 +450,9 @@ t.hit=hit;t.timeout=timeout;t.tEnd=ts;t.endPos={x:R.pos.x,y:R.pos.y};
 t.T={x:(t.tgt.x-t.start.x)/R.scale,y:(t.tgt.y-t.start.y)/R.scale};
 t.P={x:(t.endPos.x-t.start.x)/R.scale,y:(t.endPos.y-t.start.y)/R.scale};
 Object.assign(t,analyse(t));
-R.fx.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit});
+if(!timeout)R.fx.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit:true});
 delete t.cum;R.trials.push(t);R.done++;
-R.trial=null;R.state='gap';
-setTimeout(()=>{if(R.state==='gap')nextTrial()},140)
+R.trial=null;nextTrial()
 }
 
 function frame(now){
@@ -445,30 +460,30 @@ R.raf=requestAnimationFrame(frame);
 if(cur!=='run'){cancelAnimationFrame(R.raf);R.raf=0;return}
 const c=fx,W=R.W,H=R.H,cx=W/2,cy=H/2;
 c.setTransform(R.dpr,0,0,R.dpr,0,0);
-const cs=getComputedStyle(document.body),ink=cs.color,paper=getComputedStyle($('run')).backgroundColor;
+const ink=C.ink,paper=C.paper;
 c.fillStyle=paper;c.fillRect(0,0,W,H);
 const prog=R.total?R.done/R.total:0;
-c.fillStyle=acc();c.fillRect(0,0,W*prog,4);
+c.fillStyle=C.acc;c.fillRect(0,0,W*prog,4);
 const t=R.trial;
 if(fp()){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
 if(R.state==='home'||R.state==='go'){
 const hr=homeR(),appear=Math.min(1,(now-R.homeT)/140),e1=1-Math.pow(1-appear,3),H0=at(0,0);
-if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=bullC();c.beginPath();c.arc(H0.x,H0.y,rr,0,7);c.fill();
-c.strokeStyle=onBullC();c.lineWidth=2;c.beginPath();c.arc(H0.x,H0.y,rr*.62,0,7);c.stroke();c.beginPath();c.arc(H0.x,H0.y,rr*.28,0,7);c.stroke();c.globalAlpha=1}
+if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=C.bull;c.beginPath();c.arc(H0.x,H0.y,rr,0,7);c.fill();
+c.strokeStyle=C.onbull;c.lineWidth=2;c.beginPath();c.arc(H0.x,H0.y,rr*.62,0,7);c.stroke();c.beginPath();c.arc(H0.x,H0.y,rr*.28,0,7);c.stroke();c.globalAlpha=1}
 }
 if(R.state==='go'&&t&&t.tgt){
 const a=Math.min(1,(now-t.shownAt)/90),s=.7+.3*(1-Math.pow(1-a,3)),P=at(t.tgt.x,t.tgt.y);
-if(P){c.fillStyle=acc();c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*s,0,7);c.fill();
+if(P){c.fillStyle=C.acc;c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*s,0,7);c.fill();
 c.fillStyle='#fff';c.beginPath();c.arc(P.x,P.y,Math.max(1.5,tgtR()*P.k*.16),0,7);c.fill()}
 }
 R.fx=R.fx.filter(f=>now-f.t<320);
-for(const f of R.fx){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.globalAlpha=1-u;c.strokeStyle=f.hit?acc():'#888';c.lineWidth=3*(1-u)+1;c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*(1+u*1.6),0,7);c.stroke();c.globalAlpha=1}
-if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink);else crossO(c,cx+R.pos.x,cy+R.pos.y,10,3,ink)}
+for(const f of R.fx){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.globalAlpha=1-u;c.strokeStyle=f.hit?C.acc:'#888';c.lineWidth=f.miss?1.5:3*(1-u)+1;c.beginPath();c.arc(P.x,P.y,f.miss?4+u*6:tgtR()*P.k*(1+u*1.6),0,7);c.stroke();c.globalAlpha=1}
+if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink,paper);else crossO(c,cx+R.pos.x,cy+R.pos.y,10,3,ink,paper)}
 }
 
 function abort(why){
 if(cur!=='run'||R.state==='done')return;
-clearTimeout(R.timer);R.state='aborted';R.trial=null;$('count').textContent='';
+clearTimeout(R.timer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 $('cancelWhy').textContent=why+' Octant only scores complete runs, because a break changes how you aim.';
@@ -537,7 +552,7 @@ return sa&&sb?sab/Math.sqrt(sa*sb):NaN
 function gainFor(dir,f){const a=dir*Math.PI/4,u={x:Math.cos(a),y:Math.sin(a)},r=rot(u,f.rot),g={x:r.x*(r.x>=0?f.R:f.L)*f.n,y:r.y*(r.y>=0?f.D:f.U)*f.n};return g.x*u.x+g.y*u.y}
 
 function finishRun(){
-R.state='done';clearTimeout(R.timer);
+R.state='done';clearTimeout(R.timer);document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 if(R.mode==='ab'){finishAB();return}

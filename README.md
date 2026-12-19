@@ -6,7 +6,7 @@ It's the same idea as Corsair's PureVector, which only works on the Sabre v3 PRO
 
 ## Using it
 
-Open the hosted copy, or `index.html` in Chrome or Edge. Pick your game, enter your sensitivity and follow the screens. A calibration run is 136 flicks and takes about three minutes. It runs fullscreen and can't be paused: pressing Esc, switching windows or resizing cancels the run, because a break changes how you aim.
+Open the hosted copy, or `index.html` in Chrome or Edge. Pick your game, enter your sensitivity and follow the screens. A calibration run is 136 flicks and takes about three minutes. It runs fullscreen.
 
 When the page can lock the mouse, the test looks like a game: the crosshair stays in the middle and the view turns, with the same field of view and perspective as your game. Mouse counts turn the view by your game's yaw value (CS2 and Apex 0.022, Valorant 0.07, Overwatch 2 0.0066), so every flick needs the same hand movement it would in a match. Inside frames that block mouse lock, such as the claude.ai artifact viewer, Octant uses a flat view with your normal cursor instead. Turn off Enhance pointer precision in Windows for that mode.
 
