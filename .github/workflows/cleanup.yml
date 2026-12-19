@@ -1,0 +1,20 @@
+name: Cleanup old releases
+on:
+  push:
+    branches: [main]
+    paths: ['.github/cleanup-tags.txt']
+permissions:
+  contents: write
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Delete listed releases and tags
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          while read -r tag; do
+            [ -z "$tag" ] && continue
+            gh release delete "$tag" --cleanup-tag -y --repo "$GITHUB_REPOSITORY" || git push origin ":refs/tags/$tag" || true
+          done < .github/cleanup-tags.txt
