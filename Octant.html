@@ -239,6 +239,7 @@ html.running,html.running body{overflow:hidden}
 <p id="resSub"></p>
 <div class="vals" id="vals"></div>
 <ul class="notes" id="notes"></ul>
+<label class="toggle" id="safeRow" hidden><input type="checkbox" id="safe">Tracking-safe: keep left and right, and up and down, at the same speed</label>
 <div class="row"><button class="btn hot" id="toBlind">Check it blind</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button></div>
 </div>
 </div>
@@ -287,11 +288,11 @@ pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18p
 <ol class="steps">
 <li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: unzip it, run installer.exe and restart. It's a signed driver that Valorant, FACEIT and Quake Champions anti-cheat allow.</p></li>
 <li><p>Open the Raw Accel folder, click the address bar at the top of the window, type <b>powershell</b> and press Enter.</p></li>
-<li><div><p>Paste this command and press Enter. It saves a backup of your settings, writes your five values and applies them.</p><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
+<li><div><p>Paste this command and press Enter. The first time, it saves a backup of your settings. Then it writes your five values and applies them.</p><label class="toggle"><input type="checkbox" id="boot">Re-apply after every restart (adds a shortcut to your Startup folder)</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
 <details class="manual"><summary>Prefer to edit the file by hand?</summary><p class="small">Open settings.json in Notepad, replace these five lines inside the profile, save, then drag settings.json onto writer.exe.</p><pre id="cfg"></pre><button class="btn" id="copy">Copy lines</button></details></div></li>
-<li><p>Come back and run Octant again with "I already use Octant values" ticked. The two shapes on the target should now sit together.</p></li>
+<li><div><p>Check your fix on another day. Octant fills in your new values and measures what's left.</p><button class="btn" id="checkFix">Check my fix</button></div></li>
 </ol>
-<p class="small">Raw Accel keeps settings until you restart the PC. After a restart, drag settings.json onto writer.exe again. To undo, rename settings.backup.json to settings.json and do the same.</p>
+<details class="manual"><summary>Undo everything</summary><p class="small">Paste this in PowerShell in the Raw Accel folder. It puts back your old settings and removes the Startup shortcut.</p><pre id="undo"></pre></details>
 <p class="small" id="applyWarn" style="margin-top:18px"></p>
 </div>
 </section>
@@ -333,7 +334,7 @@ $('game').addEventListener('change',syncGame);
 $('disps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;disp=b.dataset.d;store.set('disp',disp);[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp))});[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp));
 for(const id of['myaw','mpitch','ysens','vmul','sens','cm360','dpi','cOut','cYX','cLR','cUD','cRot']){const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>store.set(id,$(id).value))}
 syncGame();
-$('hasPrev').checked=store.get('hasPrev',false);
+$('hasPrev').checked=store.get('hasPrev',false);$('boot').checked=store.get('boot',true);
 const syncPrev=()=>{$('prevBox').classList.toggle('open',$('hasPrev').checked);store.set('hasPrev',$('hasPrev').checked)};
 $('hasPrev').addEventListener('change',syncPrev);syncPrev();
 const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d};
@@ -611,7 +612,7 @@ const rse=sd(rb);let dRot=Math.abs(rm)>Z*rse?-rm*shrink(rm,rse):0;if(Math.abs(dR
 const k=fitK(tr,dRot),boots={R:[],L:[],D:[],U:[]};
 for(let b=0;b<250;b++){const kb=fitK(pickR(),dRot);for(const n in kb)boots[n].push(kb[n])}
 const ha=fitK(tr.filter(t=>t.round%2===1),dRot),hb=fitK(tr.filter(t=>t.round%2===0),dRot);
-const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);kf[n]=Math.abs(d)>Z*se[n]&&agree?Math.max(.85,Math.min(1.15,1+d*shrink(d,se[n]))):1}
+const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);const g=d*shrink(d,se[n]);kf[n]=Math.abs(d)>Z*se[n]&&agree&&Math.abs(g)>=.02?Math.max(.85,Math.min(1.15,1+g)):1}
 return{k,kf,se,dRot}
 }
 function splitHalf(tr){
@@ -622,6 +623,11 @@ return sa&&sb?sab/Math.sqrt(sa*sb):NaN
 }
 function gainFor(dir,f){const a=dir*Math.PI/4,u={x:Math.cos(a),y:Math.sin(a)},r=rot(u,f.rot),g={x:r.x*(r.x>=0?f.R:f.L)*f.n,y:r.y*(r.y>=0?f.D:f.U)*f.n};return g.x*u.x+g.y*u.y}
 
+function buildFix(prev,kf,dRot,safe){
+if(safe){const h=(kf.R+kf.L)/2,v=(kf.D+kf.U)/2;kf={R:h,L:h,D:v,U:v}}
+const n=4/(kf.R+kf.L+kf.D+kf.U);
+return{rec:{out:Math.round(prev.out*kf.R*n),yx:+(prev.yx*kf.D/kf.R).toFixed(3),lr:+(prev.lr*kf.L/kf.R).toFixed(3),ud:+(prev.ud*kf.U/kf.D).toFixed(3),rot:+(prev.rot+dRot).toFixed(1)},fix:{R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:dRot}}}
+function afterFor(per,fix){per.forEach((p,d)=>{p.after=p.rel*gainFor(d,fix)});const am=mean(per.map(p=>p.after));per.forEach(p=>p.after/=am)}
 function finishRun(){
 R.state='done';clearTimeout(R.timer);document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
@@ -629,17 +635,14 @@ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 if(R.mode==='ab'){finishAB();return}
 const tr=R.trials.filter(t=>t.valid);
 if(tr.length<60){$('cancelTitle').textContent='Not enough clean flicks';$('restart').textContent='Start over';$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
-const c=cfg(),sol=solve(tr),kf=sol.kf,n=4/(kf.R+kf.L+kf.D+kf.U);
-const rec={out:Math.round(c.out*kf.R*n),yx:+(c.yx*kf.D/kf.R).toFixed(3),lr:+(c.lr*kf.L/kf.R).toFixed(3),ud:+(c.ud*kf.U/kf.D).toFixed(3),rot:+(c.rot+sol.dRot).toFixed(1)};
-const fix={R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:sol.dRot};
+const c=cfg(),sol=solve(tr),safe=!!store.get('safe',false);const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
 const done=R.trials.filter(t=>t.round>0&&!t.timeout);
 const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
 const inst=done.filter(t=>t.instinct);
 const clicks={fh:done.filter(t=>!t.misses).length/(done.length||1),refl:mean(done.map(t=>t.misses)),mt:median(done.map(t=>t.mt)),rt:median(tr.map(t=>t.rt)),inst:inst.length/(done.length||1),instHit:inst.length?inst.filter(t=>!t.misses).length/inst.length:NaN,timeouts:R.trials.filter(t=>t.round>0&&t.timeout).length};
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));
-per.forEach((p,d)=>{p.rel=p.n?p.ratio/avg:1;p.after=p.rel*gainFor(d,fix)});
-const am=mean(per.map(p=>p.after));per.forEach(p=>p.after/=am);
-const res={when:Date.now(),per,rec,clicks,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,cons:splitHalf(tr),noise:sd(tr.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
+per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
+const res={when:Date.now(),per,rec,clicks,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,cons:splitHalf(tr),noise:sd(tr.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
 const hist=store.get('history',[]),prevRun=hist[hist.length-1];
 const sgn=v=>Math.abs(v-1)<1e-6?0:Math.sign(v-1);
 if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Matches your previous run from '+day+', which is a good sign the pattern is real.':'Doesn\'t match your previous run from '+day+'. Run it again on another day before applying anything.';res.agree=same}
@@ -655,9 +658,14 @@ R.fix=r.fix;
 const worst=r.per.reduce((a,b)=>Math.abs(b.rel-1)>Math.abs(a.rel-1)?b:a,r.per[0]);
 const pct=Math.round(Math.abs(worst.rel-1)*100);
 const changed=['R','L','D','U'].some(n=>Math.abs(r.fix[n]-1)>1e-6)||!!r.fix.rot;
+const rawChanged=r.kf?['R','L','D','U'].some(n=>Math.abs(r.kf[n]-1)>1e-6)||!!r.dRot:changed;
+$('safeRow').hidden=!rawChanged;$('safe').checked=!!r.safe;
 const spreadB=sd(r.per.map(p=>p.rel))*100,spreadA=sd(r.per.map(p=>p.after))*100;
 r.changed=changed;
-if(changed){$('resTitle').textContent=worst.name+' flicks '+(worst.rel<1?'land ':'go ')+pct+'% '+(worst.rel<1?'short':'too far');$('resSub').textContent='The fix cuts your direction spread from '+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can only adjust left, right, up, down and rotation, so diagonals improve less.'}
+const share=spreadB>0?Math.max(0,Math.round((1-spreadA/spreadB)*100)):0;
+if(changed){$('resTitle').textContent=(r.refine?'Still: ':'')+worst.name+' flicks '+(worst.rel<1?'land ':'go ')+pct+'% '+(worst.rel<1?'short':'too far');$('resSub').textContent=(r.refine?'Starting from the values you already use, a ':'A ')+'further fix cuts your direction spread from '.slice(r.refine?0:8)+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can fix about '+share+'% of your pattern'+(r.safe?' in tracking-safe mode, which keeps left and right, and up and down, at the same speed.':'. It can\'t set diagonals on their own, so they improve less.')}
+else if(r.safe&&rawChanged){$('resTitle').textContent='Tracking-safe leaves nothing to change';$('resSub').textContent='Your pattern is all left-against-right or up-against-down, and tracking-safe mode keeps opposite directions at the same speed. Turn it off to see the full fix.'}
+else if(r.refine){$('resTitle').textContent='Your fix is holding';$('resSub').textContent='With the Octant values you already use, no direction is off by more than your normal spread. Keep them.'}
 else if(pct>=3){$('resTitle').textContent='No pattern worth fixing yet';$('resSub').textContent='Your directions differ by up to '+pct+'%, but the two halves of the run disagreed or the gaps were within your normal spread, so Octant changes nothing. Run it again on another day to see if a pattern shows up.'}
 else{$('resTitle').textContent='Your flicks land evenly in every direction';$('resSub').textContent='Direction spread is only '+spreadB.toFixed(1)+'%, so there is nothing to fix.'}
 $('toBlind').style.display=changed?'':'none';$('toApply').style.display=changed?'':'none';
@@ -671,8 +679,9 @@ if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit. The flick measurement ignores clicks, so this doesn\'t change your values.');
 if(Number.isFinite(r.noise))notes.push('Your first flicks vary by about ±'+Math.round(r.noise)+'% from one to the next'+(r.noise>15?', which is a lot, so only big direction differences can be trusted.':'.'));
 $('notes').innerHTML=notes.map(()=>'<li></li>').join('');[...$('notes').children].forEach((li,i)=>li.textContent=notes[i]);
+$('undo').textContent="if(Test-Path .\\settings.backup.json){Copy-Item .\\settings.backup.json .\\settings.json -Force;.\\writer.exe .\\settings.json};Remove-Item \"$([Environment]::GetFolderPath('Startup'))\\Octant Raw Accel.lnk\" -ErrorAction SilentlyContinue;Write-Host 'Octant undone.' -F Green";
 const K={'Output DPI':r.rec.out,'Y/X output DPI ratio (vertical sens multiplier)':r.rec.yx,'L/R output DPI ratio (left sens multiplier)':r.rec.lr,'U/D output DPI ratio (up sens multiplier)':r.rec.ud,'Degrees of rotation':r.rec.rot};
-$('ps').textContent="if(!(Test-Path .\\writer.exe)){Write-Host 'Open this in the Raw Accel folder.' -F Red}else{if(!(Test-Path .\\settings.json)){Start-Process .\\writer.exe -Wait};Copy-Item .\\settings.json .\\settings.backup.json -Force;$j=Get-Content .\\settings.json -Raw|ConvertFrom-Json;foreach($p in $j.profiles){"+Object.entries(K).map(([k,v])=>"$p.'"+k+"'="+v).join(';')+"};$j|ConvertTo-Json -Depth 32|Set-Content .\\settings.json -Encoding UTF8;.\\writer.exe .\\settings.json;Write-Host 'Octant values applied.' -F Green}";
+$('ps').textContent="if(!(Test-Path .\\writer.exe)){Write-Host 'Open this in the Raw Accel folder.' -F Red}else{if(!(Test-Path .\\settings.json)){Start-Process .\\writer.exe -Wait};if(!(Test-Path .\\settings.backup.json)){Copy-Item .\\settings.json .\\settings.backup.json};$j=Get-Content .\\settings.json -Raw|ConvertFrom-Json;foreach($p in $j.profiles){"+Object.entries(K).map(([k,v])=>"$p.'"+k+"'="+v).join(';')+"};$j|ConvertTo-Json -Depth 32|Set-Content .\\settings.json -Encoding UTF8;.\\writer.exe .\\settings.json;"+($('boot').checked?"$st=[Environment]::GetFolderPath('Startup');$l=(New-Object -ComObject WScript.Shell).CreateShortcut(\"$st\\Octant Raw Accel.lnk\");$l.TargetPath=(Resolve-Path .\\writer.exe).Path;$l.Arguments='settings.json';$l.WorkingDirectory=(Get-Location).Path;$l.WindowStyle=7;$l.Save();":'')+"Write-Host 'Octant values applied.' -F Green}";
 $('cfg').textContent='"Output DPI": '+r.rec.out+',\n"Y/X output DPI ratio (vertical sens multiplier)": '+r.rec.yx+',\n"L/R output DPI ratio (left sens multiplier)": '+r.rec.lr+',\n"U/D output DPI ratio (up sens multiplier)": '+r.rec.ud+',\n"Degrees of rotation": '+r.rec.rot+',';
 $('applyWarn').textContent=mx>1.001?'One direction ends up above 1x, which turns one mouse count into slightly more than one. If small movements feel steppy, double your mouse DPI, halve your in-game sensitivity and set Output DPI to '+Math.round(r.rec.out/2)+'.':'';
 const k=r.clicks;$('cstats').innerHTML=k?[[Math.round(k.fh*100)+'%','First-click hits'],[k.refl.toFixed(2),'Extra clicks'],[Math.round(k.mt)+' ms','Time to hit']].map(x=>'<div><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join(''):'';
@@ -703,6 +712,9 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.dot'
 
 $('toBlind').addEventListener('click',()=>{briefFor('ab');show('brief')});
 $('toApply').addEventListener('click',()=>show('apply'));
+$('safe').addEventListener('change',()=>{const r=R.lastRes;if(!r||!r.kf)return;r.safe=$('safe').checked;store.set('safe',r.safe);const b=buildFix(r.prev,r.kf,r.dRot,r.safe);r.rec=b.rec;r.fix=b.fix;afterFor(r.per,r.fix);store.set('last',r);renderResults(r)});
+$('boot').addEventListener('change',()=>{store.set('boot',$('boot').checked);if(R.lastRes)renderResults(R.lastRes)});
+$('checkFix').addEventListener('click',()=>{const r=R.lastRes;if(!r)return;const m={cOut:r.rec.out,cYX:r.rec.yx,cLR:r.rec.lr,cUD:r.rec.ud,cRot:r.rec.rot};for(const k in m){$(k).value=m[k];store.set(k,String(m[k]))}$('hasPrev').checked=true;syncPrev();show('setup')});
 $('again').addEventListener('click',()=>{briefFor('cal');show('brief')});
 $('vApply').addEventListener('click',()=>show('apply'));
 $('vAgain').addEventListener('click',()=>{briefFor('cal');show('brief')});
