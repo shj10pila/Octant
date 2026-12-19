@@ -1,71 +1,140 @@
-# Octant
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/intro-dark.png">
+    <img src="docs/intro.png" alt="Octant start screen with a shooting target" width="720">
+  </picture>
+</p>
 
-Per-direction mouse sensitivity for any mouse. Octant finds the directions where your flicks land short or go too far, gives you five values for the free [Raw Accel](https://github.com/RawAccelOfficial/rawaccel) driver, and then checks blind whether the change makes you faster.
+<h1 align="center">Octant</h1>
 
-It's the same idea as Corsair's PureVector, which only works on the Sabre v3 PRO.
+<p align="center">Find the directions your flicks land short or go too far, then fix them on any mouse.<br>A free, open alternative to Corsair PureVector.</p>
 
-## Using it
+<p align="center">
+  <a href="https://github.com/shj10pila/octant/archive/refs/heads/main.zip"><img src="https://img.shields.io/badge/Download_Octant-1d4ed8?style=for-the-badge&logo=github&logoColor=white" alt="Download Octant"></a>
+</p>
 
-Open the hosted copy, or `index.html` in Chrome or Edge. Pick your game, enter your sensitivity and follow the screens. A calibration run is 136 flicks and takes about three minutes. It runs fullscreen.
+<p align="center">
+  <img src="https://img.shields.io/badge/Windows-0078D4?style=flat-square&logo=windows&logoColor=white" alt="Windows">
+  <img src="https://img.shields.io/badge/Chrome_or_Edge-000?style=flat-square&logo=googlechrome&logoColor=white" alt="Chrome or Edge">
+  <img src="https://img.shields.io/badge/License-MIT-000?style=flat-square" alt="MIT license">
+</p>
 
-When the page can lock the mouse, the test looks like a game: the crosshair stays in the middle and the view turns, with the same field of view and perspective as your game. Mouse counts turn the view by your game's yaw value (CS2 and Apex 0.022, Valorant 0.07, Overwatch 2 0.0066), so every flick needs the same hand movement it would in a match. Inside frames that block mouse lock, such as the claude.ai artifact viewer, Octant uses a flat view with your normal cursor instead. Turn off Enhance pointer precision in Windows for that mode.
+<p align="center"><img src="docs/test.gif" alt="Octant test: click the black bullseye, flick to the blue target" width="720"></p>
 
-## Applying the values
+## How to use it
 
-The apply screen gives you one PowerShell command with your values filled in. Open the Raw Accel folder, type `powershell` in the address bar, paste the command and press Enter. It copies settings.json to settings.backup.json, writes the five values into every profile and runs writer.exe to apply them. Raw Accel keeps settings until you restart, so after a restart drag settings.json onto writer.exe again.
+1. Click **Download Octant** above and unzip the folder.
+2. Double-click `index.html`. It opens in your browser.
+3. Pick your game, type your sensitivity, and play the 3-minute test.
+4. If Octant finds a pattern, run the blind check. If it says **It helps**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
 
-## The task
+## What you get
 
-Each trial works like Aimlabs' Spidershot, which is also what PureVector's calibration uses. You click a bullseye in the middle, a blue target appears at one of eight directions (with up to 6 degrees of jitter) and one of three distances (12, 19 or 26 degrees of turn), and you flick to it and click. The first round of eight is warm-up.
+<table>
+  <tr>
+    <th width="33%">1. Your direction map</th>
+    <th width="33%">2. A blind check</th>
+    <th width="33%">3. One command to apply</th>
+  </tr>
+  <tr>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.png"><img src="docs/results.png" alt="Results drawn on a target"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/verdict-dark.png"><img src="docs/verdict.png" alt="Blind check verdict"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/apply-dark.png"><img src="docs/apply.png" alt="Apply screen with a PowerShell command"></picture></td>
+  </tr>
+  <tr>
+    <td>Where your first flick lands in eight directions, compared with your own average, plus the five Raw Accel values that even it out.</td>
+    <td>Half the rounds secretly use your fix. Octant only says it helps if you were really faster with it, by more than luck would give.</td>
+    <td>Backs up your Raw Accel settings, writes the values and applies them. Nothing to edit by hand.</td>
+  </tr>
+</table>
 
-For every flick Octant finds where the first, fast part of the movement ended, before any correction. That point is where speed drops below 12% of its peak, or where the mouse stops sending movement for more than 12 ms (a mouse sends nothing while it's still). Flicks that land under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped.
+## How it works
 
-A target stays up until you hit it, or for 3 seconds. Clicks never affect the flick measurement. Octant also records reaction time, where your first click landed, whether it was an instinct click (fired within 0.1 s of the flick stopping) or a confirmed one, extra clicks before the hit, and time to hit. These show per direction on the results target and in the blind check.
+```mermaid
+flowchart LR
+    A[Flick to 128 targets] --> B[Find where each first flick stops]
+    B --> C{Same pattern in both halves of the run?}
+    C -- yes --> D[Five Raw Accel values]
+    C -- no --> E[Nothing changes]
+    D --> F[Blind check with and without the fix]
+    F -- faster --> G[Apply]
+    F -- not faster --> E
+```
 
-## From flicks to values
+Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures that the way PureVector's calibration does, with a click-the-centre, flick-to-the-target drill like Aimlabs' Spidershot, and turns it into settings for Raw Accel, a free signed mouse driver that applies them in every game.
 
-Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those. For each half of the plane it takes the ratio between where the target was and where the first flick landed, using the matching part of every flick that points that way, diagonals included, and keeps the median. Rotation is the median sideways drift on horizontal flicks. The four values are scaled to average 1, so your overall sensitivity stays the same.
+The test looks like a game. The crosshair stays in the middle and the view turns, using your game's field of view and the same hand movement per degree as your game.
 
-A value only changes when all of these hold:
+## Matches your game exactly
 
-1. The difference is larger than 2.5 times its uncertainty. Uncertainty comes from 250 resamples of whole rounds.
-2. The odd and even rounds agree on the direction of the change.
-3. The change is shrunk toward 1 in proportion to its noise and capped at 15%.
+Octant turns the view by the same angle per mouse count as your game: counts × yaw × sensitivity. At CS2 sensitivity 0.35 and 1450 DPI, a 90 degree turn takes the same 20.5 cm of mouse travel in Octant and in CS2. It also uses your game's field of view, and you can pick native 16:9, 4:3 stretched or 4:3 black bars so targets look the way they do in game.
 
-Results are drawn on a paper target: the blue shape is where your first flicks land per direction, the dashed shape is what the values should give. Because Raw Accel only has left, right, up and down, diagonals improve less than the cardinal directions.
+Windows pointer speed is ignored, the same way CS2 ignores it, because Octant reads raw mouse input. If a browser can't give raw input, Octant uses the pointer speed you enter to cancel it out.
 
-Each run is saved in your browser, and Octant tells you whether the new run agrees with your previous one. Changes that show up twice are the ones worth applying.
+## Supported games
 
-## The blind check
+| Game | Turn per mouse count (yaw) |
+|---|---|
+| Counter-Strike 2, Apex Legends, Deadlock, Quake Champions | 0.022 |
+| Valorant | 0.07 |
+| Overwatch 2, Call of Duty (MW3, Warzone, BO6) | 0.0066 |
+| Fortnite | 0.005555 |
+| Any other game | enter your cm/360 and DPI |
 
-The blind check runs 13 blocks of 8 flicks. The first block is warm-up. Of the other 12, a random 6 apply your correction inside the page and 6 don't, and you aren't told which. The score is time per target (from clicking the bullseye to clicking the target), averaged per block on a log scale. Octant tries all 924 ways of labelling 6 of the 12 blocks as corrected and reports how often chance alone gives a gap as big as yours. Mixed order means warming up and getting tired hit both settings equally, and the check uses new flicks, so a lucky calibration can't make itself look good.
+## Questions
+
+<details>
+<summary><b>Does it add input delay?</b></summary>
+
+No delay you could measure. Raw Accel changes each mouse packet inside the driver, before Windows hands it to the game, with a few multiplications and no queue. Leftover fractions carry over, so no movement is lost.
+</details>
+
+<details>
+<summary><b>Is it safe with anti-cheat?</b></summary>
+
+Octant itself is a web page and never touches your games. Raw Accel's FAQ says the Valorant, FACEIT and Quake Champions anti-cheat teams have confirmed it's allowed.
+</details>
+
+<details>
+<summary><b>How do I know it works for me?</b></summary>
+
+That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result, and most reviewers found the same with PureVector. Running the test again on another day also helps: Octant tells you when two runs agree.
+</details>
+
+<details>
+<summary><b>Does it keep changing while I play?</b></summary>
+
+No. Like PureVector, the values stay fixed until you run Octant again. Raw Accel keeps them until you restart the PC. After a restart, drag settings.json onto writer.exe.
+</details>
+
+<details>
+<summary><b>Why can't it run on claude.ai or inside other sites?</b></summary>
+
+Octant needs to lock the mouse so every run turns like your game. Pages shown inside other sites usually block that, so open the downloaded file directly.
+</details>
+
+<details>
+<summary><b>Technical details</b></summary>
+
+For every flick, Octant finds where the first fast movement ended: speed drops below 12% of its peak, or the mouse sends nothing for more than 12 ms. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. Clicks never affect this measurement. A target stays up until it's hit, or for 3 seconds.
+
+Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, and the change is under 15%.
+
+The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, tested against all 924 ways of labelling the blocks.
+
+Octant also records reaction time, where your first click landed, instinct clicks (within 0.1 s of the flick stopping), extra clicks before the hit, and time to hit. Hover a direction on the results target to see them.
+</details>
 
 ## Testing
 
-`test/` holds a simulated player and a runner that drive the real page in headless Chrome through a test hook. The hook only exists when the runner defines `window.__octantTest` before the page loads.
+`test/` drives the real page in headless Chrome with simulated players, through a hook that only exists when the test defines it. One player is a movement model (smooth flicks, aiming noise, reaction delays, corrections, instinct clicks, tremor, 1000 Hz whole-count reports). The other replays real strokes from the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge). Timestamps come from the simulator, so the test machine's own delays never touch the results.
 
-Two kinds of simulated players are used. The model player makes a minimum-jerk primary movement with a Fitts' law duration, endpoint noise of 5% of the distance, one to four corrective submovements after 110 to 200 ms, a slight tremor, 1000 Hz reports and whole-count rounding with carry. The replay player uses real point-and-click strokes from the [Balabit Mouse Dynamics Challenge](https://github.com/balabit/Mouse-Dynamics-Challenge) dataset, rotated and scaled onto each target and sped up to gaming speed. Timestamps are generated by the simulator, so the test machine's own delays never reach the analysis.
-
-With a player that overshoots left by 12%, falls 8% short going up and drifts 3 degrees, model runs return a left value of 0.90 against an ideal 0.893, an up value of 1.08 to 1.10 against 1.087, and a rotation of about minus 3 degrees. In the blind check, all five of those runs came out as "It helps", with 13 to 16% less time per target.
-
-Replayed real strokes vary far more (about 24% spread per flick against about 5% for the model), so Octant catches the bigger biases and leaves the rest alone. Two of four real-stroke runs came out as "It helps" and the other two as "No clear difference".
-
-Unbiased players never had a value changed. Given a made-up fix of the same size, the blind check said "It hurts" or "No clear difference" every time and never "It helps".
-
-The simulated timing of corrections is a model, not a measurement of you. The time savings above show the blind check works, not how much faster you'll get.
-
-Run it with:
+With a player who overshoots left by 12%, falls 8% short going up and drifts 3 degrees, Octant returns values within about 0.01 of the ideal ones and the blind check says it helps. Players with no bias get no changes, and a made-up fix never comes out as helping.
 
 ```
 pip install playwright
 python test/run.py 2
 ```
-
-`test/run.py` uses Google Chrome at `/usr/bin/google-chrome`, or wherever the `CHROME` environment variable points, and the stroke file at `test/strokes.json`. `test/extract.py` rebuilds that file from a clone of the Balabit dataset.
-
-## What the research says
-
-Direction-dependent extent errors are well documented in reaching studies, where people under-compensate for the arm's different inertia in different directions, by different amounts per person. Aimlabs reports that each player's pattern is individual and consistent. Independent reviews of PureVector found no clear in-game gain, so "no clear difference" from the blind check is a normal and useful result.
 
 ## License
 

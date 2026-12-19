@@ -94,6 +94,9 @@ summary:hover{color:var(--hit)}
 .inp{width:100%;font-size:22px;padding:12px 16px;min-height:56px;border-radius:12px;border:2px solid var(--line);background:var(--card);transition:border-color .2s}
 .inp:focus{border-color:var(--ink);outline:none}
 .hint{color:var(--mute);font-size:15px;margin:8px 0 0}
+.field[hidden]{display:none}.seg.three{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:520px){.seg.three{grid-template-columns:minmax(0,1fr)}}.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}.two .hint{grid-column:1/-1;margin:0}
+.selwrap{position:relative}.selwrap::after{content:"";position:absolute;right:20px;top:50%;width:9px;height:9px;border-right:2px solid var(--ink);border-bottom:2px solid var(--ink);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;font-size:19px;padding-right:48px}
 .toggle{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;font-weight:500}
 .toggle input{width:22px;height:22px;accent-color:var(--hit);cursor:pointer;flex:none}
 #prevBox{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:14px;overflow:hidden;transition:max-height .35s var(--ease),opacity .35s;max-height:0;opacity:0}
@@ -106,8 +109,11 @@ summary:hover{color:var(--hit)}
 <button class="link back" data-go="intro">Back</button>
 <p class="step">Step 1 of 3</p>
 <h2>Your game</h2>
-<div class="field"><span class="lab" id="gameLab">Game</span><div class="seg" role="group" aria-labelledby="gameLab" id="games"></div></div>
-<div class="field"><label for="sens">In-game sensitivity</label><input class="inp" id="sens" type="number" step="0.001" min="0.01" inputmode="decimal" value="1"><p class="hint">Targets sit at the same angles you'd turn in that game, so your hand makes real flick distances.</p></div>
+<div class="field"><label for="game">Game</label><div class="selwrap"><select class="inp" id="game"></select></div><p class="hint">Each game turns a different amount per mouse count. Octant copies that, so every flick takes the same hand movement it would in your game.</p></div>
+<div class="field"><span class="lab" id="dispLab">How you play</span><div class="seg three" role="group" aria-labelledby="dispLab" id="disps"><button type="button" data-d="native">Native 16:9</button><button type="button" data-d="stretch">4:3 stretched</button><button type="button" data-d="bars">4:3 black bars</button></div></div>
+<div class="field" id="sensField"><label for="sens">In-game sensitivity</label><input class="inp" id="sens" type="number" step="0.001" min="0.01" inputmode="decimal" value="1"></div>
+<div class="field two" id="cmField" hidden><div><label for="cm360">cm per 360° turn</label><input class="inp" id="cm360" type="number" step="0.1" min="1" inputmode="decimal" value="35"></div><div><label for="dpi">Mouse DPI</label><input class="inp" id="dpi" type="number" step="50" min="100" inputmode="numeric" value="800"></div><p class="hint">A sensitivity converter such as mouse-sensitivity.com shows your cm/360 for any game.</p></div>
+<div class="field"><label for="winspeed">Windows pointer speed</label><div class="selwrap"><select class="inp" id="winspeed"></select></div><p class="hint">Octant reads raw mouse input, which skips this, the same way your game does. It's only used if your browser can't give raw input.</p></div>
 <div class="field"><label class="toggle"><input type="checkbox" id="hasPrev">I already use Octant values in Raw Accel</label>
 <div id="prevBox">
 <div><label for="cOut">Output DPI</label><input class="inp" id="cOut" type="number" value="1000"></div>
@@ -172,7 +178,7 @@ html.running,html.running body{overflow:hidden}
 </style>
 <section class="screen" id="cancel">
 <div class="wrap center">
-<h2>Run cancelled</h2>
+<h2 id="cancelTitle">Run cancelled</h2>
 <p class="lead" id="cancelWhy">You left fullscreen. Octant only scores complete runs, because a break changes how you aim.</p>
 <p style="margin-top:28px"><button class="btn" id="restart">Start over</button></p>
 </div>
@@ -278,7 +284,8 @@ const probe=document.createElement('i');probe.style.cssText='position:absolute;w
 const col=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).color};
 const acc=()=>col('--hit'),bullC=()=>col('--bull'),onBullC=()=>col('--onbull'),cardC=()=>col('--card');
 const DIRS=['Right','Down-right','Down','Down-left','Left','Up-left','Up','Up-right'];
-const GAMES=[{id:'cs2',name:'CS2',yaw:.022,fov:106.26},{id:'val',name:'Valorant',yaw:.07,fov:103},{id:'apex',name:'Apex',yaw:.022,fov:106.26},{id:'ow',name:'Overwatch 2',yaw:.0066,fov:103}];
+const GAMES=[{id:'cs2',name:'Counter-Strike 2',yaw:.022,vfov:73.74},{id:'val',name:'Valorant',yaw:.07,vfov:70.53},{id:'apex',name:'Apex Legends',yaw:.022,vfov:73.74},{id:'ow',name:'Overwatch 2',yaw:.0066,vfov:70.53},{id:'cod',name:'Call of Duty (MW3, Warzone, BO6)',yaw:.0066,vfov:73.74},{id:'fn',name:'Fortnite',yaw:.005555,vfov:73.74},{id:'dl',name:'Deadlock',yaw:.022,vfov:73.74},{id:'qc',name:'Quake Champions',yaw:.022,vfov:73.74},{id:'other',name:'Other game (use cm/360)',yaw:0,vfov:73.74}];
+const WINMUL=[1/32,1/16,1/8,2/8,3/8,4/8,5/8,6/8,7/8,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5];
 let CAL_ROUNDS=16;const AB_BLOCKS=12,AMP=[12,19,26];
 if(window.__octantTest&&__octantTest.rounds)CAL_ROUNDS=__octantTest.rounds;
 const store={get(k,d){try{const v=localStorage.getItem('octant.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('octant.'+k,JSON.stringify(v))}catch(e){}}};
@@ -294,14 +301,19 @@ if(id==='brief')demoStart();else demoStop();
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.go)));
 
 let game=store.get('game','cs2');
-$('games').innerHTML=GAMES.map(g=>'<button type="button" data-g="'+g.id+'" aria-pressed="'+(g.id===game)+'">'+g.name+'</button>').join('');
-$('games').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;game=b.dataset.g;store.set('game',game);[...$('games').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.g===game))});
-for(const id of['sens','cOut','cYX','cLR','cUD','cRot']){const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>store.set(id,$(id).value))}
+let disp=store.get('disp','native');
+if(!GAMES.some(g=>g.id===game))game='cs2';
+$('game').innerHTML=GAMES.map(g=>'<option value="'+g.id+'">'+g.name+'</option>').join('');$('game').value=game;
+const syncGame=()=>{game=$('game').value;store.set('game',game);const o=game==='other';$('sensField').hidden=o;$('cmField').hidden=!o};
+$('game').addEventListener('change',syncGame);syncGame();
+$('winspeed').innerHTML=WINMUL.map((m,i)=>'<option value="'+(i+1)+'">'+(i+1)+(i===9?' (default)':'')+'</option>').join('');$('winspeed').value='10';
+$('disps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;disp=b.dataset.d;store.set('disp',disp);[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp))});[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp));
+for(const id of['sens','cm360','dpi','winspeed','cOut','cYX','cLR','cUD','cRot']){const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>store.set(id,$(id).value))}
 $('hasPrev').checked=store.get('hasPrev',false);
 const syncPrev=()=>{$('prevBox').classList.toggle('open',$('hasPrev').checked);store.set('hasPrev',$('hasPrev').checked)};
 $('hasPrev').addEventListener('change',syncPrev);syncPrev();
 const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d};
-function cfg(){const g=GAMES.find(x=>x.id===game)||GAMES[0];const p=$('hasPrev').checked;return{g,sens:Math.max(.001,num('sens',1)),out:p?num('cOut',1000):1000,yx:p?num('cYX',1):1,lr:p?num('cLR',1):1,ud:p?num('cUD',1):1,rot:p?num('cRot',0):0}}
+function cfg(){let g=GAMES.find(x=>x.id===game)||GAMES[0];let sens=Math.max(.001,num('sens',1));if(g.id==='other'){const counts=Math.max(1,num('cm360',35))/2.54*Math.max(50,num('dpi',800));g={...g,yaw:360/counts};sens=1}const p=$('hasPrev').checked;return{g,sens,disp,wm:WINMUL[Math.min(20,Math.max(1,Math.round(num('winspeed',10))))-1],out:p?num('cOut',1000):1000,yx:p?num('cYX',1):1,lr:p?num('cLR',1):1,ud:p?num('cUD',1):1,rot:p?num('cRot',0):0}}
 
 $('bigTarget').addEventListener('click',()=>show('setup'));
 $('toBrief').addEventListener('click',()=>{briefFor('cal');show('brief')});
@@ -363,14 +375,14 @@ function sizeField(){R.dpr=devicePixelRatio||1;R.W=innerWidth;R.H=innerHeight;fi
 const homeR=()=>Math.max(16,R.ppd*1.6);
 const tgtR=()=>Math.max(10,R.ppd*1.15);
 const fp=()=>R.input!=='free';
-const focal=()=>(R.W/2)/Math.tan(R.fov*Math.PI/360);
-const maxAmpPx=()=>fp()?Math.atan((R.H/2-tgtR()-24)/focal())*180/Math.PI*R.ppd:Math.min(R.W,R.H)/2-tgtR()-24;
+const maxAmpPx=()=>fp()?Math.min(Math.atan((R.H/2-tgtR()-24)/R.fy),Math.atan((R.visW/2-tgtR()-24)/R.fx))*180/Math.PI*R.ppd:Math.min(R.W,R.H)/2-tgtR()-24;
+function E(c,P,r){const a=Math.PI/180/R.ppd*P.k;c.ellipse(P.x,P.y,Math.max(.1,r*a*R.fx),Math.max(.1,r*a*R.fy),0,0,7)}
 function proj(wx,wy){
 const D=Math.PI/180,y=wx/R.ppd*D,p=wy/R.ppd*D,cy=R.pos.x/R.ppd*D,cp=R.pos.y/R.ppd*D;
 let x=Math.cos(p)*Math.sin(y),yy=Math.sin(p),z=Math.cos(p)*Math.cos(y);
 const x1=x*Math.cos(cy)-z*Math.sin(cy),z1=x*Math.sin(cy)+z*Math.cos(cy);
 const y2=yy*Math.cos(cp)-z1*Math.sin(cp),z2=yy*Math.sin(cp)+z1*Math.cos(cp);
-if(z2<=.05)return null;const f=focal();return{x:R.W/2+f*x1/z2,y:R.H/2+f*y2/z2,k:1/z2}
+if(z2<=.05)return null;return{x:R.W/2+R.fx*x1/z2,y:R.H/2+R.fy*y2/z2,k:1/z2,z:z2}
 }
 function at(wx,wy){if(!fp())return{x:R.W/2+wx,y:R.H/2+wy,k:1};return proj(wx,wy)}
 
@@ -379,7 +391,7 @@ $('startRun').addEventListener('click',()=>beginRun());
 function beginRun(){
 const c=cfg();
 show('run');document.documentElement.classList.add('running');
-R.trials=[];R.fx=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
+R.trials=[];R.fxs=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
 const test=window.__octantTest&&__octantTest.forceInput;
 const lockP=test?Promise.resolve(test):tryLock(true);
 let fsP=Promise.resolve();
@@ -387,9 +399,12 @@ if(!document.fullscreenElement){try{fsP=document.documentElement.requestFullscre
 Promise.all([fsP,lockP]).then(async([,mode])=>{
 if(!test&&(mode==='free'||document.pointerLockElement!==fieldEl))mode=await clickToLock();
 if(R.state!=='prep')return;
+if(mode==='free'){blocked();return}
 R.input=mode;R.fs=!!document.fullscreenElement;
 await new Promise(r=>setTimeout(r,80));
-sizeField();R.size=[R.W,R.H];R.ppd=R.W/c.g.fov;R.fov=c.g.fov;
+sizeField();R.size=[R.W,R.H];
+R.fy=(R.H/2)/Math.tan(c.g.vfov*Math.PI/360);R.visW=c.disp==='bars'?Math.min(R.W,R.H*4/3):R.W;R.fx=c.disp==='stretch'?R.fy*(R.W/R.H)/(4/3):R.fy;
+R.ppd=R.fy*Math.PI/180;R.wm=R.input==='locked'?c.wm:1;
 R.scale=R.input==='free'?1:c.g.yaw*c.sens*R.ppd;R.pos=R.input==='free'?{x:R.real.x,y:R.real.y}:{x:0,y:0};lastC=null;
 cacheColors();
 if(!R.raf)R.raf=requestAnimationFrame(frame);
@@ -408,6 +423,13 @@ let tries=0;$('lockAsk').hidden=false;
 const go=()=>{tries++;tryLock(true).then(m=>{if(m!=='free'||tries>=2){$('lockAsk').hidden=true;fieldEl.removeEventListener('mousedown',go);res(m)}})};
 fieldEl.addEventListener('mousedown',go);
 })}
+function blocked(){
+R.state='aborted';document.documentElement.classList.remove('running');$('lockAsk').hidden=true;
+if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+$('cancelTitle').textContent='This window blocks the mouse lock';
+$('cancelWhy').textContent='Octant locks the mouse so every run turns like your game, at your real sensitivity. Download index.html from github.com/shj10pila/octant, double-click it to open it in Chrome or Edge, and run it there.';
+$('restart').textContent='Try again';show('cancel')
+}
 let C={};
 function cacheColors(){C={ink:col('--ink'),paper:col('--paper'),acc:acc(),bull:bullC(),onbull:onBullC()}}
 function countdown(){return new Promise(res=>{let n=3;const el=$('count');const step=()=>{if(R.state!=='prep'){el.textContent='';return res()}if(n===0){el.textContent='';return res()}el.textContent=n;el.classList.remove('tick');void el.offsetWidth;el.classList.add('tick');n--;R.timer=setTimeout(step,900)};step()})}
@@ -431,6 +453,7 @@ function onMove(dx,dy,ts,cx,cy){
 if(R.input==='free'&&cx!=null){const rx=cx-R.W/2,ry=cy-R.H/2;if(lastC){dx=rx-lastC.x;dy=ry-lastC.y}lastC={x:rx,y:ry};R.real.x=rx;R.real.y=ry;if(!dx&&!dy)return}
 if(R.state!=='home'&&R.state!=='go')return;
 const t=R.trial;
+if(R.wm&&R.wm!==1){dx/=R.wm;dy/=R.wm}
 if(R.mode==='ab'&&t.cond==='fix'&&R.fix){const f=R.fix,r=rot({x:dx,y:dy},f.rot);dx=r.x*(r.x>=0?f.R:f.L)*f.n;dy=r.y*(r.y>=0?f.D:f.U)*f.n}
 R.pos.x+=dx*R.scale;R.pos.y+=dy*R.scale;
 const lim=Math.max(R.W,R.H);R.pos.x=Math.max(-lim,Math.min(lim,R.pos.x));R.pos.y=Math.max(-lim,Math.min(lim,R.pos.y));
@@ -443,7 +466,7 @@ if(list.length)for(const c of list)onMove(c.movementX,c.movementY,c.timeStamp,c.
 else onMove(e.movementX,e.movementY,e.timeStamp,e.clientX,e.clientY);
 });
 fieldEl.addEventListener('mousedown',e=>{if(e.button===0)press(e.timeStamp)});
-function onTarget(wx,wy,r){if(!fp())return Math.hypot(R.pos.x-wx,R.pos.y-wy)<=r;const P=proj(wx,wy);return!!P&&Math.hypot(P.x-R.W/2,P.y-R.H/2)<=r*P.k}
+function onTarget(wx,wy,r){if(!fp())return Math.hypot(R.pos.x-wx,R.pos.y-wy)<=r;const P=proj(wx,wy);return!!P&&Math.acos(Math.min(1,P.z))*180/Math.PI<=r/R.ppd}
 function press(ts){
 if(cur!=='run')return;
 const t=R.trial;if(!t)return;
@@ -453,7 +476,7 @@ t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.n
 R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},3000)
 }
 return}
-if(R.state==='go'){if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fx.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
+if(R.state==='go'){if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
@@ -463,7 +486,7 @@ t.hit=hit;t.timeout=timeout;t.tEnd=ts;t.endPos={x:R.pos.x,y:R.pos.y};if(!timeout
 t.T={x:(t.tgt.x-t.start.x)/R.scale,y:(t.tgt.y-t.start.y)/R.scale};
 t.P={x:(t.endPos.x-t.start.x)/R.scale,y:(t.endPos.y-t.start.y)/R.scale};
 Object.assign(t,analyse(t));
-if(!timeout)R.fx.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit:true});
+if(!timeout)R.fxs.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit:true});
 delete t.cum;R.trials.push(t);R.done++;
 R.trial=null;nextTrial()
 }
@@ -481,16 +504,17 @@ const t=R.trial;
 if(fp()){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
 if(R.state==='home'||R.state==='go'){
 const hr=homeR(),appear=Math.min(1,(now-R.homeT)/140),e1=1-Math.pow(1-appear,3),H0=at(0,0);
-if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=C.bull;c.beginPath();c.arc(H0.x,H0.y,rr,0,7);c.fill();
-c.strokeStyle=C.onbull;c.lineWidth=2;c.beginPath();c.arc(H0.x,H0.y,rr*.62,0,7);c.stroke();c.beginPath();c.arc(H0.x,H0.y,rr*.28,0,7);c.stroke();c.globalAlpha=1}
+if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=C.bull;c.beginPath();E(c,H0,hr*(.8+.2*e1));c.fill();
+c.strokeStyle=C.onbull;c.lineWidth=2;c.beginPath();E(c,H0,hr*(.8+.2*e1)*.62);c.stroke();c.beginPath();E(c,H0,hr*(.8+.2*e1)*.28);c.stroke();c.globalAlpha=1}
 }
 if(R.state==='go'&&t&&t.tgt){
 const a=Math.min(1,(now-t.shownAt)/90),s=.7+.3*(1-Math.pow(1-a,3)),P=at(t.tgt.x,t.tgt.y);
-if(P){c.fillStyle=C.acc;c.beginPath();c.arc(P.x,P.y,tgtR()*P.k*s,0,7);c.fill();
-c.fillStyle='#fff';c.beginPath();c.arc(P.x,P.y,Math.max(1.5,tgtR()*P.k*.16),0,7);c.fill()}
+if(P){c.fillStyle=C.acc;c.beginPath();E(c,P,tgtR()*s);c.fill();
+c.fillStyle='#fff';c.beginPath();E(c,P,Math.max(1.5/ (R.fy*Math.PI/180/R.ppd),tgtR()*.16));c.fill()}
 }
-R.fx=R.fx.filter(f=>now-f.t<320);
-for(const f of R.fx){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.globalAlpha=1-u;c.strokeStyle=f.hit?C.acc:'#888';c.lineWidth=f.miss?1.5:3*(1-u)+1;c.beginPath();c.arc(P.x,P.y,f.miss?4+u*6:tgtR()*P.k*(1+u*1.6),0,7);c.stroke();c.globalAlpha=1}
+R.fxs=R.fxs.filter(f=>now-f.t<320);
+for(const f of R.fxs){const u=(now-f.t)/320,P=at(f.x,f.y);if(!P)continue;c.globalAlpha=1-u;c.strokeStyle=f.hit?C.acc:'#888';c.lineWidth=f.miss?1.5:3*(1-u)+1;c.beginPath();if(f.miss)c.arc(P.x,P.y,4+u*6,0,7);else E(c,P,tgtR()*(1+u*1.6));c.stroke();c.globalAlpha=1}
+if(fp()&&R.visW<R.W-1){const bw=(W-R.visW)/2;c.fillStyle='#000';c.fillRect(0,0,bw,H);c.fillRect(W-bw,0,bw,H)}
 if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink,paper);else crossO(c,cx+R.pos.x,cy+R.pos.y,10,3,ink,paper)}
 }
 
@@ -499,7 +523,7 @@ if(cur!=='run'||R.state==='done')return;
 clearTimeout(R.timer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-$('cancelWhy').textContent=why+' Octant only scores complete runs, because a break changes how you aim.';
+$('cancelTitle').textContent='Run cancelled';$('restart').textContent='Start over';$('cancelWhy').textContent=why+' Octant only scores complete runs, because a break changes how you aim.';
 show('cancel');
 }
 document.addEventListener('fullscreenchange',()=>{if(cur==='run'&&R.fs&&!document.fullscreenElement&&R.state!=='done')abort('You left fullscreen.')});
@@ -573,7 +597,7 @@ if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 if(R.mode==='ab'){finishAB();return}
 const tr=R.trials.filter(t=>t.valid);
-if(tr.length<60){$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
+if(tr.length<60){$('cancelTitle').textContent='Not enough clean flicks';$('restart').textContent='Start over';$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
 const c=cfg(),sol=solve(tr),kf=sol.kf,n=4/(kf.R+kf.L+kf.D+kf.U);
 const rec={out:Math.round(c.out*kf.R*n),yx:+(c.yx*kf.D/kf.R).toFixed(3),lr:+(c.lr*kf.L/kf.R).toFixed(3),ud:+(c.ud*kf.U/kf.D).toFixed(3),rot:+(c.rot+sol.dRot).toFixed(1)};
 const fix={R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:sol.dRot};
@@ -614,7 +638,6 @@ if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixe
 if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit. The flick measurement ignores clicks, so this doesn\'t change your values.');
 if(Number.isFinite(r.noise))notes.push('Your first flicks vary by about ±'+Math.round(r.noise)+'% from one to the next'+(r.noise>15?', which is a lot, so only big direction differences can be trusted.':'.'));
-if(r.input==='free')notes.push('Measured with the normal cursor because this window couldn\'t lock the mouse.');
 $('notes').innerHTML=notes.map(()=>'<li></li>').join('');[...$('notes').children].forEach((li,i)=>li.textContent=notes[i]);
 const K={'Output DPI':r.rec.out,'Y/X output DPI ratio (vertical sens multiplier)':r.rec.yx,'L/R output DPI ratio (left sens multiplier)':r.rec.lr,'U/D output DPI ratio (up sens multiplier)':r.rec.ud,'Degrees of rotation':r.rec.rot};
 $('ps').textContent="if(!(Test-Path .\\writer.exe)){Write-Host 'Open this in the Raw Accel folder.' -F Red}else{if(!(Test-Path .\\settings.json)){Start-Process .\\writer.exe -Wait};Copy-Item .\\settings.json .\\settings.backup.json -Force;$j=Get-Content .\\settings.json -Raw|ConvertFrom-Json;foreach($p in $j.profiles){"+Object.entries(K).map(([k,v])=>"$p.'"+k+"'="+v).join(';')+"};$j|ConvertTo-Json -Depth 32|Set-Content .\\settings.json -Encoding UTF8;.\\writer.exe .\\settings.json;Write-Host 'Octant values applied.' -F Green}";
@@ -662,7 +685,7 @@ const tr=R.trials.filter(t=>t.round>0&&!t.timeout&&t.L);
 const blocks=[];for(let b=1;b<=AB_BLOCKS;b++){const bt=tr.filter(t=>t.round===b);if(bt.length>=5)blocks.push({cond:bt[0].cond,lt:mean(bt.map(t=>Math.log(t.mt))),hit:bt.filter(t=>t.hit).length/bt.length})}
 const ok=blocks;
 const nF=ok.filter(b=>b.cond==='fix').length,nO=ok.length-nF;
-if(nF<4||nO<4){$('cancelWhy').textContent='Too few blocks finished cleanly to compare. Run the blind check again.';show('cancel');return}
+if(nF<4||nO<4){$('cancelTitle').textContent='Not enough blocks';$('restart').textContent='Start over';$('cancelWhy').textContent='Too few blocks finished cleanly to compare. Run the blind check again.';show('cancel');return}
 const diff=lab=>mean(ok.filter((_,i)=>lab[i]==='off').map(b=>b.lt))-mean(ok.filter((_,i)=>lab[i]==='fix').map(b=>b.lt));
 const obs=diff(ok.map(b=>b.cond));let ge=0,all=0;
 for(const cmb of combos(ok.length,nF)){const l=ok.map((_,i)=>cmb.includes(i)?'fix':'off');if(Math.abs(diff(l))>=Math.abs(obs)-1e-9)ge++;all++}
