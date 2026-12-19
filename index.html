@@ -111,9 +111,8 @@ select.inp{appearance:none;-webkit-appearance:none;cursor:pointer;font-size:19px
 <h2>Your game</h2>
 <div class="field"><label for="game">Game</label><div class="selwrap"><select class="inp" id="game"></select></div><p class="hint">Each game turns a different amount per mouse count. Octant copies that, so every flick takes the same hand movement it would in your game.</p></div>
 <div class="field"><span class="lab" id="dispLab">How you play</span><div class="seg three" role="group" aria-labelledby="dispLab" id="disps"><button type="button" data-d="native">Native 16:9</button><button type="button" data-d="stretch">4:3 stretched</button><button type="button" data-d="bars">4:3 black bars</button></div></div>
-<div class="field" id="sensField"><label for="sens">In-game sensitivity</label><input class="inp" id="sens" type="number" step="0.001" min="0.01" inputmode="decimal" value="1"></div>
+<div class="field" id="sensField"><label for="sens">In-game sensitivity</label><input class="inp" id="sens" type="number" step="0.001" min="0.01" inputmode="decimal" value="1"><p class="hint">Just your game's number. Your DPI and Windows pointer speed don't need entering: Octant reads the same raw mouse counts your game does, so they already count the same way.</p></div>
 <div class="field two" id="cmField" hidden><div><label for="cm360">cm per 360° turn</label><input class="inp" id="cm360" type="number" step="0.1" min="1" inputmode="decimal" value="35"></div><div><label for="dpi">Mouse DPI</label><input class="inp" id="dpi" type="number" step="50" min="100" inputmode="numeric" value="800"></div><p class="hint">A sensitivity converter such as mouse-sensitivity.com shows your cm/360 for any game.</p></div>
-<div class="field"><label for="winspeed">Windows pointer speed</label><div class="selwrap"><select class="inp" id="winspeed"></select></div><p class="hint">Octant reads raw mouse input, which skips this, the same way your game does. It's only used if your browser can't give raw input.</p></div>
 <div class="field"><label class="toggle"><input type="checkbox" id="hasPrev">I already use Octant values in Raw Accel</label>
 <div id="prevBox">
 <div><label for="cOut">Output DPI</label><input class="inp" id="cOut" type="number" value="1000"></div>
@@ -285,7 +284,6 @@ const col=v=>{probe.style.color='var('+v+')';return getComputedStyle(probe).colo
 const acc=()=>col('--hit'),bullC=()=>col('--bull'),onBullC=()=>col('--onbull'),cardC=()=>col('--card');
 const DIRS=['Right','Down-right','Down','Down-left','Left','Up-left','Up','Up-right'];
 const GAMES=[{id:'cs2',name:'Counter-Strike 2',yaw:.022,vfov:73.74},{id:'val',name:'Valorant',yaw:.07,vfov:70.53},{id:'apex',name:'Apex Legends',yaw:.022,vfov:73.74},{id:'ow',name:'Overwatch 2',yaw:.0066,vfov:70.53},{id:'cod',name:'Call of Duty (MW3, Warzone, BO6)',yaw:.0066,vfov:73.74},{id:'fn',name:'Fortnite',yaw:.005555,vfov:73.74},{id:'dl',name:'Deadlock',yaw:.022,vfov:73.74},{id:'qc',name:'Quake Champions',yaw:.022,vfov:73.74},{id:'other',name:'Other game (use cm/360)',yaw:0,vfov:73.74}];
-const WINMUL=[1/32,1/16,1/8,2/8,3/8,4/8,5/8,6/8,7/8,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5];
 let CAL_ROUNDS=16;const AB_BLOCKS=12,AMP=[12,19,26];
 if(window.__octantTest&&__octantTest.rounds)CAL_ROUNDS=__octantTest.rounds;
 const store={get(k,d){try{const v=localStorage.getItem('octant.'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('octant.'+k,JSON.stringify(v))}catch(e){}}};
@@ -306,14 +304,13 @@ if(!GAMES.some(g=>g.id===game))game='cs2';
 $('game').innerHTML=GAMES.map(g=>'<option value="'+g.id+'">'+g.name+'</option>').join('');$('game').value=game;
 const syncGame=()=>{game=$('game').value;store.set('game',game);const o=game==='other';$('sensField').hidden=o;$('cmField').hidden=!o};
 $('game').addEventListener('change',syncGame);syncGame();
-$('winspeed').innerHTML=WINMUL.map((m,i)=>'<option value="'+(i+1)+'">'+(i+1)+(i===9?' (default)':'')+'</option>').join('');$('winspeed').value='10';
 $('disps').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;disp=b.dataset.d;store.set('disp',disp);[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp))});[...$('disps').children].forEach(x=>x.setAttribute('aria-pressed',x.dataset.d===disp));
-for(const id of['sens','cm360','dpi','winspeed','cOut','cYX','cLR','cUD','cRot']){const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>store.set(id,$(id).value))}
+for(const id of['sens','cm360','dpi','cOut','cYX','cLR','cUD','cRot']){const v=store.get(id,null);if(v!==null)$(id).value=v;$(id).addEventListener('change',()=>store.set(id,$(id).value))}
 $('hasPrev').checked=store.get('hasPrev',false);
 const syncPrev=()=>{$('prevBox').classList.toggle('open',$('hasPrev').checked);store.set('hasPrev',$('hasPrev').checked)};
 $('hasPrev').addEventListener('change',syncPrev);syncPrev();
 const num=(id,d)=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:d};
-function cfg(){let g=GAMES.find(x=>x.id===game)||GAMES[0];let sens=Math.max(.001,num('sens',1));if(g.id==='other'){const counts=Math.max(1,num('cm360',35))/2.54*Math.max(50,num('dpi',800));g={...g,yaw:360/counts};sens=1}const p=$('hasPrev').checked;return{g,sens,disp,wm:WINMUL[Math.min(20,Math.max(1,Math.round(num('winspeed',10))))-1],out:p?num('cOut',1000):1000,yx:p?num('cYX',1):1,lr:p?num('cLR',1):1,ud:p?num('cUD',1):1,rot:p?num('cRot',0):0}}
+function cfg(){let g=GAMES.find(x=>x.id===game)||GAMES[0];let sens=Math.max(.001,num('sens',1));if(g.id==='other'){const counts=Math.max(1,num('cm360',35))/2.54*Math.max(50,num('dpi',800));g={...g,yaw:360/counts};sens=1}const p=$('hasPrev').checked;return{g,sens,disp,out:p?num('cOut',1000):1000,yx:p?num('cYX',1):1,lr:p?num('cLR',1):1,ud:p?num('cUD',1):1,rot:p?num('cRot',0):0}}
 
 $('bigTarget').addEventListener('click',()=>show('setup'));
 $('toBrief').addEventListener('click',()=>{briefFor('cal');show('brief')});
@@ -400,11 +397,12 @@ Promise.all([fsP,lockP]).then(async([,mode])=>{
 if(!test&&(mode==='free'||document.pointerLockElement!==fieldEl))mode=await clickToLock();
 if(R.state!=='prep')return;
 if(mode==='free'){blocked();return}
+if(mode==='locked'){blocked(true);return}
 R.input=mode;R.fs=!!document.fullscreenElement;
 await new Promise(r=>setTimeout(r,80));
 sizeField();R.size=[R.W,R.H];
 R.fy=(R.H/2)/Math.tan(c.g.vfov*Math.PI/360);R.visW=c.disp==='bars'?Math.min(R.W,R.H*4/3):R.W;R.fx=c.disp==='stretch'?R.fy*(R.W/R.H)/(4/3):R.fy;
-R.ppd=R.fy*Math.PI/180;R.wm=R.input==='locked'?c.wm:1;
+R.ppd=R.fy*Math.PI/180;R.unit=unitScale();
 R.scale=R.input==='free'?1:c.g.yaw*c.sens*R.ppd;R.pos=R.input==='free'?{x:R.real.x,y:R.real.y}:{x:0,y:0};lastC=null;
 cacheColors();
 if(!R.raf)R.raf=requestAnimationFrame(frame);
@@ -423,11 +421,14 @@ let tries=0;$('lockAsk').hidden=false;
 const go=()=>{tries++;tryLock(true).then(m=>{if(m!=='free'||tries>=2){$('lockAsk').hidden=true;fieldEl.removeEventListener('mousedown',go);res(m)}})};
 fieldEl.addEventListener('mousedown',go);
 })}
-function blocked(){
+function chromium(){const b=navigator.userAgentData&&navigator.userAgentData.brands;if(b)return b.some(x=>/Chromium/.test(x.brand));return/Chrome\//.test(navigator.userAgent)&&!/Firefox\//.test(navigator.userAgent)}
+function unitScale(){const t=window.__octantTest;if(t&&t.unit)return t.unit;return chromium()?1:(window.devicePixelRatio||1)}
+function blocked(accel){
 R.state='aborted';document.documentElement.classList.remove('running');$('lockAsk').hidden=true;
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
-$('cancelTitle').textContent='This window blocks the mouse lock';
-$('cancelWhy').textContent='Octant locks the mouse so every run turns like your game, at your real sensitivity. Download index.html from github.com/shj10pila/octant, double-click it to open it in Chrome or Edge, and run it there.';
+if(accel)try{document.exitPointerLock()}catch(e){}
+$('cancelTitle').textContent=accel?'This browser can\'t read raw mouse input':'This window blocks the mouse lock';
+$('cancelWhy').textContent=accel?'It only gives Octant the Windows cursor, which your pointer speed and acceleration change, so it wouldn\'t turn like your game. Open Octant in Chrome, Edge, or Firefox 152 or newer, and it reads the raw mouse counts your game uses.':'Octant locks the mouse so every run turns like your game, at your real sensitivity. Download index.html from github.com/shj10pila/octant, double-click it to open it in Chrome or Edge, and run it there.';
 $('restart').textContent='Try again';show('cancel')
 }
 let C={};
@@ -453,7 +454,7 @@ function onMove(dx,dy,ts,cx,cy){
 if(R.input==='free'&&cx!=null){const rx=cx-R.W/2,ry=cy-R.H/2;if(lastC){dx=rx-lastC.x;dy=ry-lastC.y}lastC={x:rx,y:ry};R.real.x=rx;R.real.y=ry;if(!dx&&!dy)return}
 if(R.state!=='home'&&R.state!=='go')return;
 const t=R.trial;
-if(R.wm&&R.wm!==1){dx/=R.wm;dy/=R.wm}
+if(R.input!=='free'&&R.unit!==1){dx*=R.unit;dy*=R.unit}
 if(R.mode==='ab'&&t.cond==='fix'&&R.fix){const f=R.fix,r=rot({x:dx,y:dy},f.rot);dx=r.x*(r.x>=0?f.R:f.L)*f.n;dy=r.y*(r.y>=0?f.D:f.U)*f.n}
 R.pos.x+=dx*R.scale;R.pos.y+=dy*R.scale;
 const lim=Math.max(R.W,R.H);R.pos.x=Math.max(-lim,Math.min(lim,R.pos.x));R.pos.y=Math.max(-lim,Math.min(lim,R.pos.y));
@@ -461,7 +462,8 @@ if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y])}
 }
 fieldEl.addEventListener('pointermove',e=>{
 if(cur!=='run')return;
-const list=e.getCoalescedEvents?e.getCoalescedEvents():[];
+let list=e.getCoalescedEvents?e.getCoalescedEvents():[];
+if(list.length&&R.input!=='free'){let sx=0,sy=0;for(const c of list){sx+=c.movementX;sy+=c.movementY}if(Math.abs(sx-e.movementX)>.5||Math.abs(sy-e.movementY)>.5)list=[]}
 if(list.length)for(const c of list)onMove(c.movementX,c.movementY,c.timeStamp,c.clientX,c.clientY);
 else onMove(e.movementX,e.movementY,e.timeStamp,e.clientX,e.clientY);
 });
