@@ -357,7 +357,7 @@ R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
 $('briefTitle').textContent='Flick, click, return';
-const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['Every other target vanishes','as soon as you start moving. Keep going to where you remember it was, then stop. No click needed, the next one comes by itself.'],['136 targets,','about three minutes. The first eight are warm-up.']]
+const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['Every other target vanishes','as soon as you start moving. Flick to where you remember it was and click, like a normal shot.'],['136 targets,','about three minutes. The first eight are warm-up.']]
 :[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant times every target and compares the two groups.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
@@ -500,8 +500,8 @@ if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y]);
 function probeTrack(t,ts){
 if(!t.hidden){const dx=R.pos.x-t.start.x,dy=R.pos.y-t.start.y,Tx=t.tgt.x-t.start.x,Ty=t.tgt.y-t.start.y,L=Math.hypot(Tx,Ty),d=Math.hypot(dx,dy);if(!L||!d)return;const al=(dx*Tx+dy*Ty)/L;if(al>=Math.max(.02*L,.25*R.ppd)&&al/d>=Math.SQRT1_2){t.hidden=true;t.hideTs=ts;t.pk=0;t.lowSince=0;R.hidN=(R.hidN||0)+1}return}
 const s=t.samples;let j=s.length-1;while(j>0&&ts-s[j][0]<6)j--;const dt=ts-s[j][0];
-if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;if(t.pk>0&&sp<t.pk*.08){if(!t.lowSince)t.lowSince=ts;else if(ts-t.lowSince>=80){endProbe(t,t.lowSince);return}}else t.lowSince=0}
-clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},80)
+if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;}
+clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},1500)
 }
 function endProbe(t,ts){clearTimeout(R.ptimer);if(R.trial===t&&R.state==='go')endTrial(false,false,ts)}
 fieldEl.addEventListener('pointermove',e=>{
@@ -522,7 +522,7 @@ t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.n
 R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},R.tCap||3000)
 }
 return}
-if(R.state==='go'){if(t.hidden)return;if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
+if(R.state==='go'){if(t.hidden){t.presses.push({ts,x:R.pos.x,y:R.pos.y});endTrial(false,false,ts);return}if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
@@ -548,7 +548,7 @@ const prog=R.total?R.done/R.total:0;
 c.fillStyle=C.acc;c.fillRect(0,0,W*prog,4);
 const t=R.trial;
 const hid=!!(t&&t.hidden&&R.state==='go');
-if(hid){c.strokeStyle=C.acc;c.globalAlpha=.55;c.lineWidth=3;c.strokeRect(8,10,W-16,H-18);c.globalAlpha=1;if((R.hidN||0)<=3){c.fillStyle=ink;c.globalAlpha=.75;c.font='600 18px Inter,system-ui,sans-serif';c.textAlign='center';c.fillText('Go to where it was, then stop',cx,48);c.globalAlpha=1;c.textAlign='start'}}
+if(hid){c.strokeStyle=C.acc;c.globalAlpha=.55;c.lineWidth=3;c.strokeRect(8,10,W-16,H-18);c.globalAlpha=1;if((R.hidN||0)<=3){c.fillStyle=ink;c.globalAlpha=.75;c.font='600 18px Inter,system-ui,sans-serif';c.textAlign='center';c.fillText('Flick to where it was and click',cx,48);c.globalAlpha=1;c.textAlign='start'}}
 if(fp()&&!hid){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
 if(R.state==='home'||R.state==='go'){
 const hr=homeR(),appear=Math.min(1,(now-R.homeT)/140),e1=1-Math.pow(1-appear,3),H0=at(0,0);
@@ -635,9 +635,11 @@ return{k,kf,se,dRot,rm,rse}
 function solveRun(tr){
 const pr=tr.filter(t=>t.probe);
 if(pr.length<40){const r=solve(tr);r.src='all';r.flag=[];r.np=pr.length;return r}
-const r=solve(pr);r.src='probe';r.np=pr.length;r.flag=[];
+const r=solve(pr);r.src='probe';r.np=pr.length;r.flag=[];const ra=solve(tr);
+for(const n of['R','L','D','U'])if(r.kf[n]===1&&ra.kf[n]!==1&&Math.sign(r.k[n]-1)===Math.sign(ra.kf[n]-1))r.kf[n]=ra.kf[n];
+if(!r.dRot&&ra.dRot&&Math.sign(r.rm)===Math.sign(ra.rm))r.dRot=ra.dRot;
 const vis=tr.filter(t=>!t.probe);
-if(vis.length>=40){const kv=fitK(vis,r.dRot);for(const n of['R','L','D','U']){if(r.kf[n]===1)continue;const lp=Math.log(r.k[n]),lv=Math.log(kv[n]);if((Math.sign(lp)!==Math.sign(lv)&&Math.abs(lv)>.005)||Math.abs(lv)>Math.abs(lp)+.04){r.kf[n]=1;r.flag.push(n)}}}
+if(vis.length>=40){const kv=fitK(vis,r.dRot);for(const n of['R','L','D','U']){if(r.kf[n]===1)continue;const lp=Math.log(r.k[n]),lv=Math.log(kv[n]);if(Math.sign(lp)!==Math.sign(lv)&&Math.abs(lv)>.005){r.kf[n]=1;r.flag.push(n)}}}
 return r}
 function splitHalf(tr){
 const rel=odd=>{const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d&&(t.round%2===1)===odd).map(t=>t.ratio)));const m=mean(v);return v.map(x=>x/m)};
