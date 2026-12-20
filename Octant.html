@@ -660,7 +660,7 @@ const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
 return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.17-beta';
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.18-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
@@ -685,7 +685,7 @@ const done=R.trials.filter(t=>t.round>0&&!t.timeout&&!t.probe);
 const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
 const inst=done.filter(t=>t.instinct);
-const dbl=(()=>{let n=0,x=0;for(const t of done){const p=t.presses;for(let i=1;i<p.length;i++){x++;if(p[i].ts-p[i-1].ts<150&&Math.hypot(p[i].x-p[i-1].x,p[i].y-p[i-1].y)<tgtR()*.5)n++}}return x?n/x:0})();
+const dbl=(()=>{const c={n:0,miss:0,quick:0,chatter:0};for(const t of done){const p=t.presses;for(let i=0;i<p.length-1;i++){c.n++;const g=Math.min(i?p[i].ts-p[i-1].ts:1e9,p[i+1].ts-p[i].ts);if(g<50)c.chatter++;else if(g<150)c.quick++;else c.miss++}}return c})();
 const clicks={dbl,fh:done.filter(t=>!t.misses).length/(done.length||1),refl:mean(done.map(t=>t.misses)),mt:median(done.map(t=>t.mt)),rt:median(tr.map(t=>t.rt)),inst:inst.length/(done.length||1),instHit:inst.length?inst.filter(t=>!t.misses).length/inst.length:NaN,timeouts:R.trials.filter(t=>t.round>0&&t.timeout).length};
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));
 per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
@@ -733,7 +733,7 @@ $('vals').innerHTML=V.map(v=>'<div class="val'+(Math.abs(v[1]-v[2])>(v[3]?Math.p
 countUp();
 const notes=[];
 const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
-if(r.clicks&&r.clicks.refl>0.05&&r.clicks.dbl!=null)notes.push(r.clicks.dbl>=.2?Math.round(r.clicks.dbl*100)+'% of your extra clicks were double clicks: a second click within 0.15 s without moving. That usually means an accidental double click or a mouse button that bounces, not a missed aim.':'Your extra clicks were misses, not double clicks: you moved between clicks.');
+if(r.clicks&&r.clicks.dbl&&r.clicks.dbl.n){const d=r.clicks.dbl,parts=[d.miss+' missed the target'];if(d.quick)parts.push(d.quick+' were within 0.15 s of another click, which is usually a reflex double click');if(d.chatter)parts.push(d.chatter+' were within 0.05 s of another click, faster than a hand can click, so your mouse button may be double firing');notes.push(d.miss===d.n?'All '+d.n+' of your extra clicks were misses, none were double clicks.':'Of your '+d.n+' extra clicks, '+parts.join(', ')+'.')}
 if(r.src==='all'&&r.np!=null)notes.push('Only '+r.np+' of the hidden-target flicks came out clean, so this run used every flick. On visible flicks a correction can start before the flick ends and make a miss look smaller.');
 if(r.flag&&r.flag.length)notes.push(r.flag.map(n=>({R:'Right',L:'Left',D:'Down',U:'Up'})[n]).join(', ')+': your hidden and visible flicks disagreed, so '+(r.flag.length>1?'they stay':'it stays')+' unchanged.');
 if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
