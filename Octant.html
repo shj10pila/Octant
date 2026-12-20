@@ -425,7 +425,7 @@ $('startRun').addEventListener('click',()=>beginRun());
 function beginRun(){
 const c=cfg();
 show('run');document.documentElement.classList.add('running');
-R.tCap=timeoutFor(store.get('last',null));R.hidN=0;R.postHit=[];R.homeMiss=0;R.stalls=[];R.lastF=0;clearInterval(R.hb);R.lastHb=0;R.hb=setInterval(()=>{const n=performance.now();if(cur!=='run'){clearInterval(R.hb);return}if(R.lastHb&&n-R.lastHb>350&&(R.state==='go'||R.state==='home'))R.stalls.push({kind:'page',t:n,at:R.done,ms:Math.round(n-R.lastHb),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null});R.lastHb=n},100);R.lastHitTs=-1e9;R.trials=[];R.fxs=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
+R.tCap=timeoutFor(store.get('last',null));R.hidN=0;R.postHit=[];R.homeMiss=0;R.stalls=[];R.lastF=0;clearInterval(R.hb);R.lastHb=0;R.hb=setInterval(()=>{const n=performance.now();if(cur!=='run'){clearInterval(R.hb);return}if(R.lastHb&&n-R.lastHb>350)R.stalls.push({kind:'page',t:n,at:R.done,ms:Math.round(n-R.lastHb),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null});R.lastHb=n},100);R.lastHitTs=-1e9;R.trials=[];R.fxs=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
 const test=window.__octantTest&&__octantTest.forceInput;
 const lockP=test?Promise.resolve(test):tryLock(true);
 let fsP=Promise.resolve();
@@ -500,8 +500,9 @@ if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y]);
 function probeTrack(t,ts){
 if(!t.hidden){const dx=R.pos.x-t.start.x,dy=R.pos.y-t.start.y,Tx=t.tgt.x-t.start.x,Ty=t.tgt.y-t.start.y,L=Math.hypot(Tx,Ty),d=Math.hypot(dx,dy);if(!L||!d)return;const al=(dx*Tx+dy*Ty)/L;if(al>=Math.max(.02*L,.25*R.ppd)&&al/d>=Math.SQRT1_2){t.hidden=true;t.hideTs=ts;t.pk=0;t.lowSince=0;R.hidN=(R.hidN||0)+1}return}
 const s=t.samples;let j=s.length-1;while(j>0&&ts-s[j][0]<6)j--;const dt=ts-s[j][0];
-if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;}
-clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},1500)
+if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;if(t.clickedAt&&t.pk>0){if(sp<t.pk*.08){if(!t.lowSince)t.lowSince=ts;else if(ts-t.lowSince>=80){endProbe(t,ts);return}}else t.lowSince=0}}
+if(t.clickedAt&&ts-t.clickedAt>800){endProbe(t,ts);return}
+clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},t.clickedAt?120:1500)
 }
 function endProbe(t,ts){clearTimeout(R.ptimer);if(R.trial===t&&R.state==='go')endTrial(false,false,ts)}
 fieldEl.addEventListener('pointermove',e=>{
@@ -522,7 +523,7 @@ t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.n
 R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},R.tCap||2500)
 }else{const g=ts-R.lastHitTs;if(g<150)R.postHit.push(g);else R.homeMiss++}
 return}
-if(R.state==='go'){if(t.hidden){t.presses.push({ts,x:R.pos.x,y:R.pos.y});endTrial(false,false,ts);return}if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
+if(R.state==='go'){if(t.hidden){if(!t.clickedAt){t.clickedAt=ts;t.presses.push({ts,x:R.pos.x,y:R.pos.y});clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>endProbe(t,ts),150)}return}if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
@@ -541,7 +542,7 @@ R.trial=null;nextTrial()
 
 function frame(now){
 R.raf=requestAnimationFrame(frame);
-if(R.lastF&&now-R.lastF>250&&(R.state==='go'||R.state==='home')&&R.stalls&&!R.stalls.some(x=>x.kind==='page'&&Math.abs(now-x.t)<1500))R.stalls.push({kind:'frame',t:now,at:R.done,ms:Math.round(now-R.lastF),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null});R.lastF=now;
+if(R.lastF&&now-R.lastF>250&&R.stalls&&!R.stalls.some(x=>x.kind==='page'&&Math.abs(now-x.t)<1500))R.stalls.push({kind:'frame',t:now,at:R.done,ms:Math.round(now-R.lastF),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null});R.lastF=now;
 if(cur!=='run'){cancelAnimationFrame(R.raf);R.raf=0;return}
 const c=fx,W=R.W,H=R.H,cx=W/2,cy=H/2;
 c.setTransform(R.dpr,0,0,R.dpr,0,0);
@@ -723,25 +724,26 @@ R.lastRes=r;const B=R.base;$('poolSeg').hidden=!(B&&B.pool);if(B&&B.pool){$('poo
 R.fix=r.fix;
 const worst=r.per.reduce((a,b)=>Math.abs(b.rel-1)>Math.abs(a.rel-1)?b:a,r.per[0]);
 const pct=Math.round(Math.abs(worst.rel-1)*100);
-const changed=['R','L','D','U'].some(n=>Math.abs(r.fix[n]-1)>1e-6)||!!r.fix.rot;
+let changed=['R','L','D','U'].some(n=>Math.abs(r.fix[n]-1)>1e-6)||!!r.fix.rot;
 const rawChanged=r.kf?['R','L','D','U'].some(n=>Math.abs(r.kf[n]-1)>1e-6)||!!r.dRot:changed;
 $('safeRow').hidden=!rawChanged;$('safe').checked=!!r.safe;
 const spreadB=sd(r.per.map(p=>p.rel))*100,spreadA=sd(r.per.map(p=>p.after))*100;
+if(changed&&spreadA>=spreadB*.95)changed=false;
 r.changed=changed;
 const share=spreadB>0?Math.max(0,Math.round((1-spreadA/spreadB)*100)):0;
 if(changed){$('resTitle').textContent=(r.refine?'Still: ':'')+worst.name+' flicks '+(worst.rel<1?'land ':'go ')+pct+'% '+(worst.rel<1?'short':'too far');$('resSub').textContent=(r.refine?'Starting from the values you already use, a ':'A ')+'further fix cuts your direction spread from '.slice(r.refine?0:8)+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can fix about '+share+'% of your pattern'+(r.safe?' in tracking-safe mode, which keeps left and right, and up and down, at the same speed.':'. It can\'t set diagonals on their own, so they improve less.')}
-else if(r.safe&&rawChanged){$('resTitle').textContent='Tracking-safe leaves nothing to change';$('resSub').textContent='Your pattern is all left-against-right or up-against-down, and tracking-safe mode keeps opposite directions at the same speed. Turn it off to see the full fix.'}
+else if(r.safe&&rawChanged){$('resTitle').textContent='Tracking-safe leaves nothing useful to change';$('resSub').textContent='The part of your pattern tracking-safe mode can fix is too small to help, because it keeps opposite directions at the same speed. Turn it off to see the full fix.'}
 else if(r.refine){$('resTitle').textContent='Your fix is holding';$('resSub').textContent='With the Octant values you already use, no direction is off by more than your normal spread. Keep them.'}
 else if(pct>=3){$('resTitle').textContent='No pattern worth fixing yet';$('resSub').textContent='Your directions differ by up to '+pct+'%, but the two halves of the run disagreed or the gaps were within your normal spread, so Octant changes nothing. '+(r.pooled?'Run it again on another day: Octant combines your last 3 runs.':'Run it again on another day, and Octant will combine both runs for a clearer answer.')}
 else{$('resTitle').textContent='Your flicks land evenly in every direction';$('resSub').textContent='Direction spread is only '+spreadB.toFixed(1)+'%, so there is nothing to fix.'}
 $('toBlind').style.display=changed?'':'none';$('toApply').style.display=changed?'':'none';
-const V=[['Output DPI',r.rec.out,r.prev.out,0],['Y/X',r.rec.yx,r.prev.yx,3],['Left',r.rec.lr,r.prev.lr,3],['Up',r.rec.ud,r.prev.ud,3],['Rotation',r.rec.rot,r.prev.rot,1]];
+const RV=changed?r.rec:r.prev;if(!changed)r.per.forEach(p=>{p.after=p.rel});
+const V=[['Output DPI',RV.out,r.prev.out,0],['Y/X',RV.yx,r.prev.yx,3],['Left',RV.lr,r.prev.lr,3],['Up',RV.ud,r.prev.ud,3],['Rotation',RV.rot,r.prev.rot,1]];
 $('vals').innerHTML=V.map(v=>'<div class="val'+(Math.abs(v[1]-v[2])>(v[3]?Math.pow(10,-v[3]):0)?' changed':'')+'"><b class="num" data-to="'+v[1]+'" data-dp="'+v[3]+'">'+v[2]+'</b><span>'+v[0]+'</span></div>').join('');
 countUp();
 const notes=[];
 const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
 if(r.clicks&&r.clicks.dbl&&r.clicks.dbl.n){const d=r.clicks.dbl,parts=[];if(d.early)parts.push(d.early+' fired while the cursor was still moving, so you clicked too early');if(d.near)parts.push(d.near+' stopped just outside the target');if(d.far)parts.push(d.far+' stopped well away from the target');if(d.quick)parts.push(d.quick+' were within 0.15 s of another click, usually a reflex double click');if(d.chatter)parts.push(d.chatter+' were within 0.05 s of another click, faster than a hand can click, so your mouse button may be double firing');notes.push('Of your '+d.n+' extra clicks, '+parts.join('; ')+'.')}
-if(r.clicks&&r.clicks.dbl&&r.clicks.dbl.home)notes.push('You also clicked off the white bullseye '+r.clicks.dbl.home+' time'+(r.clicks.dbl.home>1?'s':'')+'.');
 if(r.stalls&&r.stalls.length)notes.push('The page froze '+r.stalls.length+' time'+(r.stalls.length>1?'s':'')+' during the test: '+r.stalls.map(x=>'at target '+x.at+' for '+(x.ms/1000).toFixed(1)+' s'+(x.kind==='frame'?' (screen only)':' (whole page)')+(x.mem!=null?', '+x.mem+' MB in use':'')).join('; ')+'. Send this line to the developer.');
 if(r.src==='all'&&r.np!=null)notes.push('Only '+r.np+' of the hidden-target flicks came out clean, so this run used every flick. On visible flicks a correction can start before the flick ends and make a miss look smaller.');
 if(r.flag&&r.flag.length)notes.push(r.flag.map(n=>({R:'Right',L:'Left',D:'Down',U:'Up'})[n]).join(', ')+': your hidden and visible flicks disagreed, so '+(r.flag.length>1?'they stay':'it stays')+' unchanged.');
