@@ -245,7 +245,7 @@ html.running,html.running body{overflow:hidden}
 <ul class="notes" id="notes"></ul>
 <details class="manual" id="howRead"><summary>How to read this</summary><ul class="notes"><li>Each dot shows how far your first flick went in that direction, compared with your average. 100% is your average, so 105% means flicks that way go 5% further than the rest.</li><li>The dashed line shows where the dots would sit after the fix. With no fix, it matches your average.</li><li>Octant only changes a value when the gap is bigger than your normal flick-to-flick variation and shows up in both halves of the run.</li><li>First-click hits, extra clicks and time to hit describe your clicking. They don't change your values.</li></ul></details>
 <label class="toggle" id="safeRow" hidden><input type="checkbox" id="safe">Tracking-safe: keep left and right, and up and down, at the same speed</label>
-<div class="share" id="shareRow" hidden><label class="toggle"><input type="checkbox" id="share">Share this run anonymously to help improve Octant</label><p class="small" id="shareNote">Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. Untick it to delete what was sent.</p></div>
+<div class="share" id="shareRow" hidden><div class="row"><button class="btn sm" id="shareBtn">Share this run anonymously</button><button class="link" id="unshareBtn" hidden>Delete it</button></div><p class="small" id="shareNote">Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. You can delete it again here.</p></div>
 <div class="row"><button class="btn hot" id="toBlind">Check it blind</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button><button class="link" id="forget">Forget earlier runs</button></div>
 </div>
 </div>
@@ -283,7 +283,7 @@ html.running,html.running body{overflow:hidden}
 .steps p{margin:0}
 pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.65;overflow-x:auto;margin:12px 0 10px}
 .small{font-size:15px;color:var(--mute)}
-.share{margin:14px 0 6px}.share .toggle{margin:0}.share .small{margin:2px 0 0 34px;max-width:62ch}
+.share{margin:14px 0 6px}.share .row{margin:0;align-items:center;gap:16px}.share .btn.sm{margin-top:0}.share .small{margin:8px 0 0 0;max-width:62ch}
 #ps{white-space:pre-wrap;word-break:break-all}
 .manual{margin-top:16px}.manual summary{cursor:pointer;color:var(--mute);min-height:44px;padding-top:10px;list-style:none}.manual summary::-webkit-details-marker{display:none}
 .small a,.steps a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--hit)}
@@ -659,15 +659,15 @@ const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
 return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.15-beta';
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.16-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
 async function gzipJson(o){return new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()}
 function setShareNote(t){$('shareNote').textContent=t}
-const SHARE_DEFAULT='Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. Untick it to delete what was sent.';
-async function shareRun(){const p=R.sharePayload;if(!p)return;setShareNote('Sending…');try{const r=await fetch(SHARE_URL+'/v1/runs',{method:'POST',headers:{'content-type':'application/gzip'},body:await gzipJson(p)});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);R.shared=j;const list=store.get('shared',[]);list.push({id:j.id,key:j.key,when:Date.now()});store.set('shared',list.slice(-50));if(!$('share').checked){await unshareRun();return}setShareNote('Shared as run '+j.id+'. Thanks. Untick it to delete it.')}catch(e){$('share').checked=false;setShareNote('Couldn\'t send it ('+e.message+'). Nothing was saved. Try again later.')}}
-async function unshareRun(){const s=R.shared;if(!s)return;setShareNote('Deleting…');try{const r=await fetch(SHARE_URL+'/v1/runs/'+s.id,{method:'DELETE',headers:{authorization:'Bearer '+s.key}});if(!r.ok&&r.status!==404)throw new Error(r.status);R.shared=null;store.set('shared',store.get('shared',[]).filter(x=>x.id!==s.id));setShareNote('Deleted. Nothing from this run is stored.')}catch(e){$('share').checked=true;setShareNote('Couldn\'t delete it right now. Run '+s.id+' is still stored. Try unticking again.')}}
+const SHARE_DEFAULT='Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. You can delete it again here.';
+async function shareRun(){const p=R.sharePayload;if(!p)return;setShareNote('Sending…');try{const r=await fetch(SHARE_URL+'/v1/runs',{method:'POST',headers:{'content-type':'application/gzip'},body:await gzipJson(p)});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);R.shared=j;const list=store.get('shared',[]);list.push({id:j.id,key:j.key,when:Date.now()});store.set('shared',list.slice(-50));$('shareBtn').textContent='Shared';$('unshareBtn').hidden=false;setShareNote('Shared as run '+j.id+'. Thanks.')}catch(e){$('shareBtn').disabled=false;setShareNote('Couldn\'t send it ('+e.message+'). Nothing was saved. Try again later.')}}
+async function unshareRun(){const s=R.shared;if(!s)return;$('unshareBtn').disabled=true;setShareNote('Deleting…');try{const r=await fetch(SHARE_URL+'/v1/runs/'+s.id,{method:'DELETE',headers:{authorization:'Bearer '+s.key}});if(!r.ok&&r.status!==404)throw new Error(r.status);R.shared=null;store.set('shared',store.get('shared',[]).filter(x=>x.id!==s.id));$('unshareBtn').hidden=true;$('shareBtn').textContent='Share this run anonymously';$('shareBtn').disabled=false;setShareNote('Deleted. Nothing from this run is stored.')}catch(e){$('unshareBtn').disabled=false;setShareNote('Couldn\'t delete it right now. Run '+s.id+' is still stored. Try again in a minute.')}}
 async function shareAb(ab){const s=R.shared;if(!s)return;try{await fetch(SHARE_URL+'/v1/runs/'+s.id,{method:'PATCH',headers:{authorization:'Bearer '+s.key,'content-type':'application/json'},body:JSON.stringify({p:ab.p,obs:ab.obs,cap:ab.cap,fix:{mt:ab.fix.mt,hit:ab.fix.hit,refl:fin(ab.fix.refl,0),to:ab.fix.to},off:{mt:ab.off.mt,hit:ab.off.hit,refl:fin(ab.off.refl,0),to:ab.off.to}})})}catch(e){}}
 const timeoutFor=l=>{const m=l&&l.clicks&&l.clicks.mt;return Number.isFinite(m)?Math.min(6000,Math.max(3000,Math.round(m*4/100)*100)):3000};
 const packT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.E.x.toFixed(1),+t.E.y.toFixed(1),+t.T.x.toFixed(1),+t.T.y.toFixed(1),t.probe?1:0];
@@ -704,7 +704,7 @@ a.per.forEach((p,d)=>{p.fh=per[d].fh;p.refl=per[d].refl;p.mt=per[d].mt});
 const fmt=fmtD;
 res.pool={...res,...a,pooled:earlier.length+1,skipNote:res.skipNote,poolNote:(()=>{const ds=earlier.map(x=>fmt(x.when));const same=ds.every(d=>d==='earlier today');return'Combined from '+(earlier.length+1)+' runs'+(same?' made today':' ('+[...new Set(ds)].join(', ')+' and today)')+', '+pooled.length+' flicks in total.'})(),hist:null}}
 runs.push({key,when:res.when,t:tr.map(packT),k:sol.k,se:sol.se,rm:sol.rm,rse:sol.rse});store.set('runs',runs.slice(-6));
-store.set('last',res);R.shared=null;R.sharePayload={v:VER,game:c.g.id,sens:c.sens,disp:c.disp,vfov:c.vfov,ax:c.ax,ay:c.ay,prev:res.prev,rec,kf:sol.kf,dRot:sol.dRot,safe,count:tr.length,noise:res.noise,cons:res.cons,clicks,refine:res.refine,browser:/Chrome\//.test(navigator.userAgent)?(/Edg\//.test(navigator.userAgent)?'edge':'chrome'):(/Firefox\//.test(navigator.userAgent)?'firefox':'other'),input:R.input,trials:tr.map(shareT)};$('share').checked=false;setShareNote(SHARE_DEFAULT);$('shareRow').hidden=!SHARE_URL||typeof CompressionStream==='undefined';$('forget').disabled=false;$('forget').textContent='Forget earlier runs';R.base=res;R.view=res.pool?'all':'one';
+store.set('last',res);R.shared=null;R.sharePayload={v:VER,game:c.g.id,sens:c.sens,disp:c.disp,vfov:c.vfov,ax:c.ax,ay:c.ay,prev:res.prev,rec,kf:sol.kf,dRot:sol.dRot,safe,count:tr.length,noise:res.noise,cons:res.cons,clicks,refine:res.refine,browser:/Chrome\//.test(navigator.userAgent)?(/Edg\//.test(navigator.userAgent)?'edge':'chrome'):(/Firefox\//.test(navigator.userAgent)?'firefox':'other'),input:R.input,trials:tr.map(shareT)};$('shareBtn').textContent='Share this run anonymously';$('shareBtn').disabled=false;$('unshareBtn').hidden=true;setShareNote(SHARE_DEFAULT);$('shareRow').hidden=!SHARE_URL||typeof CompressionStream==='undefined';$('forget').disabled=false;$('forget').textContent='Forget earlier runs';R.base=res;R.view=res.pool?'all':'one';
 renderResults(res.pool&&R.view==='all'?res.pool:res);show('results')
 }
 
@@ -770,7 +770,8 @@ const pa=svg.querySelector('.pa'),pb=svg.querySelector('.pb');[pa,pb].forEach(p=
 requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.dot').forEach(d=>{d.style.opacity=1;d.style.transform='scale(1)'});pa.style.opacity=1;pb.style.opacity=1}))}
 }
 
-$('share').addEventListener('change',()=>{if($('share').checked){if(!R.shared)shareRun()}else unshareRun()});
+$('shareBtn').addEventListener('click',()=>{if(R.shared||$('shareBtn').disabled)return;$('shareBtn').disabled=true;shareRun()});
+$('unshareBtn').addEventListener('click',()=>{if(!$('unshareBtn').disabled)unshareRun().then(()=>{$('unshareBtn').disabled=false})});
 $('toBlind').addEventListener('click',()=>{briefFor('ab');show('brief')});
 $('toApply').addEventListener('click',()=>show('apply'));
 $('forget').addEventListener('click',()=>{store.set('runs',[]);store.set('history',[]);const b=R.base;if(b){delete b.pool;b.skipNote=null;b.hist=null;R.view='one';renderResults(b)}$('forget').textContent='Earlier runs forgotten';$('forget').disabled=true});
