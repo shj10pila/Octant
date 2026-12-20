@@ -75,7 +75,7 @@ async (opt) => {
       if (!t.probe && opt.blend && rnd() < opt.blend) emit(segment({ x: 0, y: 0 }, { x: T.x + ux * nA * .3, y: T.y + uy * nA * .3 }, primDur + 70));
       else emit(segment({ x: 0, y: 0 }, end, primDur));
     }
-    if (t.probe) { while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 20)); n++; continue; }
+    if (t.probe) { vt += 40 + rnd() * 80; O.press(vt); while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 20)); n++; continue; }
     if (rnd() < (opt.instinct ?? 0.4)) { vt += 15 + rnd() * 25; O.press(vt); if (R.trial !== t) { n++; continue; } }
     for (let c = 0; c < 4; c++) {
       const err = { x: (t.tgt.x - R.pos.x), y: (t.tgt.y - R.pos.y) };
