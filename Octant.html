@@ -357,7 +357,7 @@ R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
 $('briefTitle').textContent='Flick, click, return';
-const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['Every other target vanishes','as soon as you start moving. Flick to where you remember it was and click, like a normal shot.'],['136 targets,','about three minutes. The first eight are warm-up.']]
+const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['About half the targets vanish','as soon as you start moving, in random order. Flick to where you remember it was and click, like a normal shot.'],['136 targets,','about three minutes. The first eight are warm-up.']]
 :[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant times every target and compares the two groups.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
