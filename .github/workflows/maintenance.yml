@@ -31,3 +31,4 @@ jobs:
             [ "$id" = "$GITHUB_RUN_ID" ] && continue
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/runs/$id" && echo "deleted run $id"
           done
+
