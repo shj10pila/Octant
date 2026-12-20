@@ -2,6 +2,9 @@
   "name": "octant-share",
   "main": "src/index.js",
   "compatibility_date": "2026-12-19",
+  "d1_databases": [
+    { "binding": "DB", "database_name": "octant-share", "database_id": "764e638e-eb5f-4700-94cb-52f2cbd12b50" }
+  ],
   "observability": { "enabled": true, "traces": { "enabled": true } },
   "ratelimits": [
     { "name": "LIMIT", "namespace_id": "4271", "simple": { "limit": 10, "period": 60 } }

@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.13-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.13-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.14-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.14-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -95,7 +95,7 @@ Changed your FOV, m_yaw or m_pitch, or use a different Y sensitivity in Fortnite
 ## Questions
 
 <details>
-<summary><b>Does it add input delay?</b></summary>
+<summary><b>Does Raw Accel add input delay in games?</b></summary>
 
 No delay you could measure. Raw Accel changes each mouse packet inside the driver, before Windows hands it to the game, with a few multiplications and no queue. Leftover fractions carry over, so no movement is lost.
 </details>
@@ -109,7 +109,7 @@ Octant itself is a web page and never touches your games. Raw Accel's FAQ says t
 <details>
 <summary><b>I play tracking-heavy games. Is that a problem?</b></summary>
 
-Different speeds for left and right can make tracking a strafing target feel uneven. Tick **Tracking-safe** on the results page and Octant only changes overall vertical speed and rotation, keeping opposite directions equal. It fixes less of your pattern, and the results page says how much.
+It can be. If left and right get different speeds, a target strafing back and forth moves under your crosshair at two speeds, and that can feel uneven. If you mostly track, tick **Tracking-safe** on the results page. Left and right then stay equal, up and down stay equal, and Octant only changes the vertical speed and the rotation. You get less of the fix, and the results page shows how much.
 </details>
 
 <details>
@@ -125,11 +125,11 @@ No. The values stay the same until you run Octant again. Raw Accel forgets setti
 </details>
 
 <details>
-<summary><b>Is there input delay compared with my game?</b></summary>
+<summary><b>Does the test lag compared with my game?</b></summary>
 
-A little, and it doesn't change your results. A browser shows frames through its own display pipeline, which usually adds a frame or two compared with a game running uncapped with V-Sync off. Octant draws on a low-latency canvas that skips most of that pipeline, and its own code takes about 0.2 ms per frame. The turn amount per mouse count is exact either way.
+Yes, slightly. A browser usually shows each frame one or two frames later than a game with V-Sync off. How far you turn per mouse movement is still exactly the same as in your game.
 
-What Octant measures is where your first flick lands in each direction compared with the others. A delay affects every direction the same way, so it cancels out. In tests with simulated players seeing the screen 50 and 100 ms late, the values stayed the same within normal noise and only the time per target went up. The blind check runs both halves with the same delay, so that comparison stays fair too.
+The lag doesn't change your values. Octant compares your directions with each other, and the lag is the same in every direction. In a test where simulated players saw the screen 50 and 100 ms late, the values stayed the same and only the time per target went up. The blind check has the same lag in both halves, so its result is fair too.
 </details>
 
 <details>
@@ -165,11 +165,16 @@ Octant also records reaction time, where your first click landed, instinct click
 
 ## Testing
 
-`test/` drives the real page in headless Chrome with simulated players, through a hook that only exists when the test defines it. One player is a movement model (smooth flicks, aiming noise, reaction delays, corrections, instinct clicks, tremor, 1000 Hz whole-count reports). The other replays real strokes from the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge). Timestamps come from the simulator, so the test machine's own delays never touch the results.
+Every change is tested with simulated players. A script opens Octant in a hidden Chrome window, moves the mouse for the player and plays the whole test, blind check included. There are two kinds of player:
 
-`test/flicks.py` feeds hand-built movements through the flick analysis: clean flicks at 125, 1000 and 8000 Hz, a stop-then-correct, an overshoot that loops back, jitter at the end, a slow careful approach and corrections that overlap the flick.
+- A generated one that flicks smoothly, misses a little, reacts with a delay and corrects its aim.
+- One that replays mouse movements recorded from people in the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge).
 
-With a player who overshoots left by 12%, falls 8% short going up and drifts 3 degrees, Octant returns values within about 0.01 of the ideal ones and the blind check says it helps. Players with no bias get no changes, and a made-up fix never comes out as helping.
+Each player gets an aim problem we chose, so we know the right answer: left flicks 12% too far, up flicks 8% short, and a 3 degree tilt. Octant's values come out within about 0.01 of the right ones, and the blind check says the fix helps. Players with no aim problem get no changes, and a made-up fix never passes the blind check.
+
+`test/flicks.py` checks the flick measurement on its own with hand-made movements: different polling rates, overshoots, stopping and correcting, and corrections that start before the flick ends.
+
+To run the tests yourself:
 
 ```
 pip install playwright
