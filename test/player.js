@@ -60,6 +60,8 @@ async (opt) => {
     O.press(vt);
     if (R.state !== 'go') continue;
     const t = R.trial;
+    const fz = t.cond === 'fix' && opt.freezeFix != null ? opt.freezeFix : (opt.freeze || 0);
+    if (fz && rnd() < fz) { while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 50)); n++; continue; }
     const Tpx = { x: t.tgt.x - R.pos.x, y: t.tgt.y - R.pos.y }, T = { x: Tpx.x / R.sx, y: Tpx.y / R.sy }, Apx = Math.hypot(Tpx.x, Tpx.y);
     vt += 170 + rnd() * 90 + (opt.slow || 0);
     const ID = Math.log2(Apx / (2 * W) + 1), primDur = (110 + 55 * ID) * (0.9 + rnd() * 0.2);
@@ -70,8 +72,10 @@ async (opt) => {
       emit(replayPath(aimed, primDur));
     } else {
       const aim = handMap(T), end = { x: aim.x + ux * nA - uy * nP, y: aim.y + uy * nA + ux * nP };
-      emit(segment({ x: 0, y: 0 }, end, primDur));
+      if (!t.probe && opt.blend && rnd() < opt.blend) emit(segment({ x: 0, y: 0 }, { x: T.x + ux * nA * .3, y: T.y + uy * nA * .3 }, primDur + 70));
+      else emit(segment({ x: 0, y: 0 }, end, primDur));
     }
+    if (t.probe) { while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 20)); n++; continue; }
     if (rnd() < (opt.instinct ?? 0.4)) { vt += 15 + rnd() * 25; O.press(vt); if (R.trial !== t) { n++; continue; } }
     for (let c = 0; c < 4; c++) {
       const err = { x: (t.tgt.x - R.pos.x), y: (t.tgt.y - R.pos.y) };

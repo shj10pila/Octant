@@ -245,6 +245,7 @@ html.running,html.running body{overflow:hidden}
 <ul class="notes" id="notes"></ul>
 <details class="manual" id="howRead"><summary>How to read this</summary><ul class="notes"><li>Each dot shows how far your first flick went in that direction, compared with your average. 100% is your average, so 105% means flicks that way go 5% further than the rest.</li><li>The dashed line shows where the dots would sit after the fix. With no fix, it matches your average.</li><li>Octant only changes a value when the gap is bigger than your normal flick-to-flick variation and shows up in both halves of the run.</li><li>First-click hits, extra clicks and time to hit describe your clicking. They don't change your values.</li></ul></details>
 <label class="toggle" id="safeRow" hidden><input type="checkbox" id="safe">Tracking-safe: keep left and right, and up and down, at the same speed</label>
+<div class="share" id="shareRow" hidden><label class="toggle"><input type="checkbox" id="share">Share this run anonymously to help improve Octant</label><p class="small" id="shareNote">Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. Untick it to delete what was sent.</p></div>
 <div class="row"><button class="btn hot" id="toBlind">Check it blind</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button><button class="link" id="forget">Forget earlier runs</button></div>
 </div>
 </div>
@@ -282,6 +283,7 @@ html.running,html.running body{overflow:hidden}
 .steps p{margin:0}
 pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18px;font-size:14px;line-height:1.65;overflow-x:auto;margin:12px 0 10px}
 .small{font-size:15px;color:var(--mute)}
+.share{margin:14px 0 6px}.share .toggle{margin:0}.share .small{margin:2px 0 0 34px;max-width:62ch}
 #ps{white-space:pre-wrap;word-break:break-all}
 .manual{margin-top:16px}.manual summary{cursor:pointer;color:var(--mute);min-height:44px;padding-top:10px;list-style:none}.manual summary::-webkit-details-marker{display:none}
 .small a,.steps a{color:inherit;text-decoration-thickness:2px;text-underline-offset:3px;text-decoration-color:var(--hit)}
@@ -355,7 +357,7 @@ R.mode=mode;
 const cal=mode==='cal';
 $('briefStep').textContent=cal?'Step 2 of 3':'Blind check';
 $('briefTitle').textContent='Flick, click, return';
-const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['136 targets,','about three minutes. The first eight are warm-up.']]
+const rules=cal?[['Click the bullseye','in the middle of the screen.'],['Flick to the blue target','and click it. Go fast, but land it.'],['Every other target vanishes','as soon as you start moving. Keep going to where you remember it was, then stop. No click needed, the next one comes by itself.'],['136 targets,','about three minutes. The first eight are warm-up.']]
 :[['104 targets,','about two and a half minutes, in 13 blocks of 8.'],['Half the blocks use your fix,','picked at random and revealed at the end.'],['Aim the way you normally would.','Octant times every target and compares the two groups.']];
 $('briefRules').innerHTML=rules.map(r=>'<li><b>'+r[0]+'</b> '+r[1]+'</li>').join('');
 $('modeNote').textContent='';
@@ -398,7 +400,7 @@ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()
 
 function buildQueue(mode){
 const q=[];
-if(mode==='cal'){for(let r=0;r<=CAL_ROUNDS;r++)shuffle([0,1,2,3,4,5,6,7]).forEach((d,k)=>q.push({round:r,dir:d,amp:AMP[(k+r)%3],jit:(Math.random()-.5)*12}))}
+if(mode==='cal'){for(let r=0;r<=CAL_ROUNDS;r++)shuffle([0,1,2,3,4,5,6,7]).forEach((d,k)=>q.push({round:r,dir:d,amp:AMP[(k+r)%3],jit:(Math.random()-.5)*12,probe:r>0&&(d+(r>>1))%2===0}))}
 else{const conds=[Math.random()<.5?'fix':'off',...shuffle([...Array(AB_BLOCKS/2).fill('fix'),...Array(AB_BLOCKS/2).fill('off')])];conds.forEach((cond,r)=>shuffle([0,1,2,3,4,5,6,7]).forEach((d,k)=>q.push({round:r,dir:d,cond,amp:AMP[(k+r)%3],jit:(Math.random()-.5)*12})))}
 return q
 }
@@ -423,7 +425,7 @@ $('startRun').addEventListener('click',()=>beginRun());
 function beginRun(){
 const c=cfg();
 show('run');document.documentElement.classList.add('running');
-R.trials=[];R.fxs=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
+R.tCap=timeoutFor(store.get('last',null));R.hidN=0;R.trials=[];R.fxs=[];R.queue=buildQueue(R.mode);R.total=R.queue.length;R.done=0;R.trial=null;R.state='prep';
 const test=window.__octantTest&&__octantTest.forceInput;
 const lockP=test?Promise.resolve(test):tryLock(true);
 let fsP=Promise.resolve();
@@ -493,8 +495,15 @@ if(R.input!=='free'&&R.unit!==1){dx*=R.unit;dy*=R.unit}
 if(R.mode==='ab'&&t.cond==='fix'&&R.fix){const f=R.fix,r=rot({x:dx,y:dy},f.rot);dx=r.x*(r.x>=0?f.R:f.L)*f.n;dy=r.y*(r.y>=0?f.D:f.U)*f.n}
 R.pos.x+=dx*R.sx;R.pos.y+=dy*R.sy;
 const lim=Math.max(R.W,R.H);R.pos.x=Math.max(-lim,Math.min(lim,R.pos.x));R.pos.y=Math.max(-lim,Math.min(lim,R.pos.y));
-if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y])}
+if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y]);if(t.probe)probeTrack(t,ts)}
 }
+function probeTrack(t,ts){
+if(!t.hidden){const dx=R.pos.x-t.start.x,dy=R.pos.y-t.start.y,Tx=t.tgt.x-t.start.x,Ty=t.tgt.y-t.start.y,L=Math.hypot(Tx,Ty),d=Math.hypot(dx,dy);if(!L||!d)return;const al=(dx*Tx+dy*Ty)/L;if(al>=Math.max(.02*L,.25*R.ppd)&&al/d>=Math.SQRT1_2){t.hidden=true;t.hideTs=ts;t.pk=0;t.lowSince=0;R.hidN=(R.hidN||0)+1}return}
+const s=t.samples;let j=s.length-1;while(j>0&&ts-s[j][0]<6)j--;const dt=ts-s[j][0];
+if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;if(t.pk>0&&sp<t.pk*.08){if(!t.lowSince)t.lowSince=ts;else if(ts-t.lowSince>=80){endProbe(t,t.lowSince);return}}else t.lowSince=0}
+clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},80)
+}
+function endProbe(t,ts){clearTimeout(R.ptimer);if(R.trial===t&&R.state==='go')endTrial(false,false,ts)}
 fieldEl.addEventListener('pointermove',e=>{
 if(cur!=='run')return;
 let list=e.getCoalescedEvents?e.getCoalescedEvents():[];
@@ -510,20 +519,20 @@ const t=R.trial;if(!t)return;
 if(R.state==='home'){
 if(onTarget(0,0,homeR())){
 t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.now();R.state='go';
-R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},3000)
+R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},R.tCap||3000)
 }
 return}
-if(R.state==='go'){if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
+if(R.state==='go'){if(t.hidden)return;if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
-clearTimeout(R.timer);
+clearTimeout(R.timer);clearTimeout(R.ptimer);
 const t=R.trial;
-t.hit=hit;t.timeout=timeout;t.tEnd=ts;t.endPos={x:R.pos.x,y:R.pos.y};if(!timeout)t.presses.push({ts,x:R.pos.x,y:R.pos.y});t.mt=ts-t.t0;
+t.hit=hit;t.timeout=timeout;t.tEnd=ts;t.endPos={x:R.pos.x,y:R.pos.y};if(!timeout&&!t.hidden)t.presses.push({ts,x:R.pos.x,y:R.pos.y});t.mt=timeout?(R.tCap||3000):ts-t.t0;
 t.T={x:(t.tgt.x-t.start.x)/R.sx,y:(t.tgt.y-t.start.y)/R.sy};
 t.P={x:(t.endPos.x-t.start.x)/R.sx,y:(t.endPos.y-t.start.y)/R.sy};
 Object.assign(t,analyse(t));
-if(!timeout)R.fxs.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit:true});
+if(!timeout&&!t.hidden)R.fxs.push({x:t.tgt.x,y:t.tgt.y,t:performance.now(),hit:true});
 delete t.cum;R.trials.push(t);R.done++;
 R.trial=null;nextTrial()
 }
@@ -538,13 +547,15 @@ c.fillStyle=paper;c.fillRect(0,0,W,H);
 const prog=R.total?R.done/R.total:0;
 c.fillStyle=C.acc;c.fillRect(0,0,W*prog,4);
 const t=R.trial;
-if(fp()){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
+const hid=!!(t&&t.hidden&&R.state==='go');
+if(hid){c.strokeStyle=C.acc;c.globalAlpha=.55;c.lineWidth=3;c.strokeRect(8,10,W-16,H-18);c.globalAlpha=1;if((R.hidN||0)<=3){c.fillStyle=ink;c.globalAlpha=.75;c.font='600 18px Inter,system-ui,sans-serif';c.textAlign='center';c.fillText('Go to where it was, then stop',cx,48);c.globalAlpha=1;c.textAlign='start'}}
+if(fp()&&!hid){c.strokeStyle=ink;c.globalAlpha=.07;c.lineWidth=1;for(let g=-90;g<=90;g+=15){c.beginPath();let on=false;for(let q=-180;q<=180;q+=5){const P=at(q*R.ppd,g*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke();c.beginPath();on=false;for(let q=-85;q<=85;q+=5){const P=at(g*2*R.ppd,q*R.ppd);if(P){on?c.lineTo(P.x,P.y):c.moveTo(P.x,P.y);on=true}else on=false}c.stroke()}c.globalAlpha=1}
 if(R.state==='home'||R.state==='go'){
 const hr=homeR(),appear=Math.min(1,(now-R.homeT)/140),e1=1-Math.pow(1-appear,3),H0=at(0,0);
 if(H0){const rr=hr*H0.k*(.8+.2*e1);c.globalAlpha=R.state==='go'?.22:1;c.fillStyle=C.bull;c.beginPath();E(c,H0,hr*(.8+.2*e1));c.fill();
 c.strokeStyle=C.onbull;c.lineWidth=2;c.beginPath();E(c,H0,hr*(.8+.2*e1)*.62);c.stroke();c.beginPath();E(c,H0,hr*(.8+.2*e1)*.28);c.stroke();c.globalAlpha=1}
 }
-if(R.state==='go'&&t&&t.tgt){
+if(R.state==='go'&&t&&t.tgt&&!t.hidden){
 const a=Math.min(1,(now-t.shownAt)/90),s=.7+.3*(1-Math.pow(1-a,3)),P=at(t.tgt.x,t.tgt.y);
 if(P){c.fillStyle=C.acc;c.beginPath();E(c,P,tgtR()*s);c.fill();
 c.fillStyle='#fff';c.beginPath();E(c,P,Math.max(1.5/ (R.fy*Math.PI/180/R.ppd),tgtR()*.16));c.fill()}
@@ -557,7 +568,7 @@ if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink,paper);else crossO(c,cx+R.p
 
 function abort(why){
 if(cur!=='run'||R.state==='done')return;
-clearTimeout(R.timer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
+clearTimeout(R.timer);clearTimeout(R.ptimer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 $('cancelTitle').textContent='Run cancelled';$('restart').textContent='Start over';$('cancelWhy').textContent=why+' Octant only scores complete runs, because a break changes how you aim.';
@@ -580,7 +591,7 @@ for(let i=1,j=0;i<s.length;i++){while(j<i-1&&s[i][0]-s[j+1][0]>=6)j++;const dt=s
 let seg=s.length-1;for(let i=i0+1;i<s.length;i++)if(s[i][0]-s[i-1][0]>12){seg=i-1;break}
 let ip=i0;for(let i=i0;i<=seg;i++)if(v[i]>v[ip])ip=i;
 const vp=v[ip];if(vp<=0)return{valid:false};
-let ie=seg,mn=vp,imn=ip;for(let i=ip+1;i<=seg;i++){if(v[i]<vp*.12){ie=i;break}if(v[i]<mn){mn=v[i];imn=i}else if(mn<vp*.6&&v[i]-mn>vp*.1){ie=imn;break}}
+let ie=seg,mn=vp,imn=ip;if(t.hidden){ie=s.length-1;for(let i=ip+1;i<s.length;i++)if(v[i]<vp*.04){ie=i;break}}else for(let i=ip+1;i<=seg;i++){if(v[i]<vp*.12){ie=i;break}if(v[i]<mn){mn=v[i];imn=i}else if(mn<vp*.6&&v[i]-mn>vp*.1){ie=imn;break}}
 const E={x:s[ie][1],y:s[ie][2]};
 let subs=0,up=false,corr=Infinity;for(let i=ie+1;i<s.length;i++){const sp=Math.abs(v[i]);if(!up&&sp>vp*.2){subs++;up=true;if(corr===Infinity)corr=s[i][0]}else if(up&&sp<vp*.08)up=false}
 const f=t.presses[0],rt=s[i0][0]-t.t0;
@@ -589,7 +600,8 @@ const ratio=(E.x*ux+E.y*uy)/L;
 const d=Math.atan2(E.y,E.x)-Math.atan2(T.y,T.x),angErr=Math.atan2(Math.sin(d),Math.cos(d))*180/Math.PI;
 const mt=t.tEnd-t.t0;
 const along=(t.P.x*ux+t.P.y*uy);
-const valid=t.round>0&&ratio>.35&&ratio<1.8&&Math.abs(angErr)<25;
+const lag=t.hidden?t.hideTs-s[i0][0]:0;
+const valid=t.round>0&&ratio>.35&&ratio<1.8&&Math.abs(angErr)<25&&(!t.probe||(t.hidden&&lag<=60));
 return{valid,E,ratio,angErr,mt,along,L,subs,rt,firstErr,instinct}
 }
 
@@ -613,13 +625,20 @@ const byR={};for(const t of tr)(byR[t.round]=byR[t.round]||[]).push(t);const rs=
 const pickR=()=>rs.map(()=>rs[Math.floor(Math.random()*rs.length)]).flat();
 const horiz=a=>a.filter(t=>t.dir===0||t.dir===4).map(t=>t.angErr);
 const rm=median(horiz(tr)),rb=[];for(let b=0;b<250;b++)rb.push(median(horiz(pickR())));
-const rse=sd(rb);let dRot=Math.abs(rm)>Z*rse?-rm*shrink(rm,rse):0;if(Math.abs(dRot)<.5)dRot=0;dRot=Math.max(-8,Math.min(8,dRot));
+const rse=sd(rb);let dRot=Math.abs(rm)>Z*rse?-rm*shrink(rm,rse):0;if(Math.abs(dRot)<.5)dRot=0;dRot=Math.max(-5,Math.min(5,dRot));
 const k=fitK(tr,dRot),boots={R:[],L:[],D:[],U:[]};
 for(let b=0;b<250;b++){const kb=fitK(pickR(),dRot);for(const n in kb)boots[n].push(kb[n])}
 const ha=fitK(tr.filter(t=>t.round%2===1),dRot),hb=fitK(tr.filter(t=>t.round%2===0),dRot);
-const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);const g=d*shrink(d,se[n]);kf[n]=Math.abs(d)>Z*se[n]&&agree&&Math.abs(g)>=.02?Math.max(.85,Math.min(1.15,1+g)):1}
+const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);const g=d*shrink(d,se[n]);kf[n]=Math.abs(d)>Z*se[n]&&agree&&Math.abs(g)>=.02?Math.max(.9,Math.min(1.1,1+g)):1}
 return{k,kf,se,dRot,rm,rse}
 }
+function solveRun(tr){
+const pr=tr.filter(t=>t.probe);
+if(pr.length<40){const r=solve(tr);r.src='all';r.flag=[];r.np=pr.length;return r}
+const r=solve(pr);r.src='probe';r.np=pr.length;r.flag=[];
+const vis=tr.filter(t=>!t.probe);
+if(vis.length>=40){const kv=fitK(vis,r.dRot);for(const n of['R','L','D','U']){if(r.kf[n]===1)continue;const lp=Math.log(r.k[n]),lv=Math.log(kv[n]);if((Math.sign(lp)!==Math.sign(lv)&&Math.abs(lv)>.005)||Math.abs(lv)>Math.abs(lp)+.04){r.kf[n]=1;r.flag.push(n)}}}
+return r}
 function splitHalf(tr){
 const rel=odd=>{const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d&&(t.round%2===1)===odd).map(t=>t.ratio)));const m=mean(v);return v.map(x=>x/m)};
 const a=rel(true),b=rel(false);if([...a,...b].some(x=>!Number.isFinite(x)))return NaN;
@@ -634,12 +653,23 @@ const n=4/(kf.R+kf.L+kf.D+kf.U);
 return{rec:{out:Math.round(prev.out*kf.R*n),yx:+(prev.yx*kf.D/kf.R).toFixed(3),lr:+(prev.lr*kf.L/kf.R).toFixed(3),ud:+(prev.ud*kf.U/kf.D).toFixed(3),rot:+(prev.rot+dRot).toFixed(1)},fix:{R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:dRot}}}
 function afterFor(per,fix){per.forEach((p,d)=>{p.after=p.rel*gainFor(d,fix)});const am=mean(per.map(p=>p.after));per.forEach(p=>p.after/=am)}
 function analyseTrials(tr,prev,safe){
-const sol=solve(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);
-const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
+const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
+const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
-return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,cons:splitHalf(tr),noise:sd(tr.map(t=>t.ratio))*100,count:tr.length}}
-const packT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.E.x.toFixed(1),+t.E.y.toFixed(1),+t.T.x.toFixed(1),+t.T.y.toFixed(1)];
-const unpackT=(a,off)=>({dir:a[0],round:a[1]+off,ratio:a[2],angErr:a[3],E:{x:a[4],y:a[5]},T:{x:a[6],y:a[7]},valid:true});
+return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'';const VER='0.1.13-beta';
+function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
+const fin=(v,d)=>Number.isFinite(v)?v:d;
+const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
+async function gzipJson(o){return new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()}
+function setShareNote(t){$('shareNote').textContent=t}
+const SHARE_DEFAULT='Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. Untick it to delete what was sent.';
+async function shareRun(){const p=R.sharePayload;if(!p)return;setShareNote('Sending…');try{const r=await fetch(SHARE_URL+'/v1/runs',{method:'POST',headers:{'content-type':'application/gzip'},body:await gzipJson(p)});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);R.shared=j;const list=store.get('shared',[]);list.push({id:j.id,key:j.key,when:Date.now()});store.set('shared',list.slice(-50));if(!$('share').checked){await unshareRun();return}setShareNote('Shared as run '+j.id+'. Thanks. Untick it to delete it.')}catch(e){$('share').checked=false;setShareNote('Couldn\'t send it ('+e.message+'). Nothing was saved. Try again later.')}}
+async function unshareRun(){const s=R.shared;if(!s)return;setShareNote('Deleting…');try{const r=await fetch(SHARE_URL+'/v1/runs/'+s.id,{method:'DELETE',headers:{authorization:'Bearer '+s.key}});if(!r.ok&&r.status!==404)throw new Error(r.status);R.shared=null;store.set('shared',store.get('shared',[]).filter(x=>x.id!==s.id));setShareNote('Deleted. Nothing from this run is stored.')}catch(e){$('share').checked=true;setShareNote('Couldn\'t delete it right now. Run '+s.id+' is still stored. Try unticking again.')}}
+async function shareAb(ab){const s=R.shared;if(!s)return;try{await fetch(SHARE_URL+'/v1/runs/'+s.id,{method:'PATCH',headers:{authorization:'Bearer '+s.key,'content-type':'application/json'},body:JSON.stringify({p:ab.p,obs:ab.obs,cap:ab.cap,fix:{mt:ab.fix.mt,hit:ab.fix.hit,refl:fin(ab.fix.refl,0),to:ab.fix.to},off:{mt:ab.off.mt,hit:ab.off.hit,refl:fin(ab.off.refl,0),to:ab.off.to}})})}catch(e){}}
+const timeoutFor=l=>{const m=l&&l.clicks&&l.clicks.mt;return Number.isFinite(m)?Math.min(6000,Math.max(3000,Math.round(m*4/100)*100)):3000};
+const packT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.E.x.toFixed(1),+t.E.y.toFixed(1),+t.T.x.toFixed(1),+t.T.y.toFixed(1),t.probe?1:0];
+const unpackT=(a,off)=>({dir:a[0],round:a[1]+off,ratio:a[2],angErr:a[3],E:{x:a[4],y:a[5]},T:{x:a[6],y:a[7]},probe:a[8]===1,valid:true});
 function finishRun(){
 R.state='done';clearTimeout(R.timer);document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
@@ -647,14 +677,15 @@ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 if(R.mode==='ab'){finishAB();return}
 const tr=R.trials.filter(t=>t.valid);
 if(tr.length<60){$('cancelTitle').textContent='Not enough clean flicks';$('restart').textContent='Start over';$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
-const c=cfg(),sol=solve(tr),safe=!!store.get('safe',false);const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
-const done=R.trials.filter(t=>t.round>0&&!t.timeout);
-const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
+const c=cfg(),sol=solveRun(tr),safe=!!store.get('safe',false);const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
+const done=R.trials.filter(t=>t.round>0&&!t.timeout&&!t.probe);
+const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
+const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
 const inst=done.filter(t=>t.instinct);
 const clicks={fh:done.filter(t=>!t.misses).length/(done.length||1),refl:mean(done.map(t=>t.misses)),mt:median(done.map(t=>t.mt)),rt:median(tr.map(t=>t.rt)),inst:inst.length/(done.length||1),instHit:inst.length?inst.filter(t=>!t.misses).length/inst.length:NaN,timeouts:R.trials.filter(t=>t.round>0&&t.timeout).length};
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));
 per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
-const res={when:Date.now(),per,rec,clicks,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,cons:splitHalf(tr),noise:sd(tr.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
+const res={when:Date.now(),per,rec,clicks,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
 const hist=store.get('history',[]),prevRun=hist[hist.length-1];
 const sgn=v=>Math.abs(v-1)<1e-6?0:Math.sign(v-1);
 if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Matches your previous run from '+day+', which is a good sign the pattern is real.':'Doesn\'t match your previous run from '+day+'. Run it again on another day before applying anything.';res.agree=same}
@@ -671,7 +702,7 @@ a.per.forEach((p,d)=>{p.fh=per[d].fh;p.refl=per[d].refl;p.mt=per[d].mt});
 const fmt=fmtD;
 res.pool={...res,...a,pooled:earlier.length+1,skipNote:res.skipNote,poolNote:(()=>{const ds=earlier.map(x=>fmt(x.when));const same=ds.every(d=>d==='earlier today');return'Combined from '+(earlier.length+1)+' runs'+(same?' made today':' ('+[...new Set(ds)].join(', ')+' and today)')+', '+pooled.length+' flicks in total.'})(),hist:null}}
 runs.push({key,when:res.when,t:tr.map(packT),k:sol.k,se:sol.se,rm:sol.rm,rse:sol.rse});store.set('runs',runs.slice(-6));
-store.set('last',res);$('forget').disabled=false;$('forget').textContent='Forget earlier runs';R.base=res;R.view=res.pool?'all':'one';
+store.set('last',res);R.shared=null;R.sharePayload={v:VER,game:c.g.id,sens:c.sens,disp:c.disp,vfov:c.vfov,ax:c.ax,ay:c.ay,prev:res.prev,rec,kf:sol.kf,dRot:sol.dRot,safe,count:tr.length,noise:res.noise,cons:res.cons,clicks,refine:res.refine,browser:/Chrome\//.test(navigator.userAgent)?(/Edg\//.test(navigator.userAgent)?'edge':'chrome'):(/Firefox\//.test(navigator.userAgent)?'firefox':'other'),input:R.input,trials:tr.map(shareT)};$('share').checked=false;setShareNote(SHARE_DEFAULT);$('shareRow').hidden=!SHARE_URL||typeof CompressionStream==='undefined';$('forget').disabled=false;$('forget').textContent='Forget earlier runs';R.base=res;R.view=res.pool?'all':'one';
 renderResults(res.pool&&R.view==='all'?res.pool:res);show('results')
 }
 
@@ -698,6 +729,8 @@ $('vals').innerHTML=V.map(v=>'<div class="val'+(Math.abs(v[1]-v[2])>(v[3]?Math.p
 countUp();
 const notes=[];
 const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
+if(r.src==='all'&&r.np!=null)notes.push('Only '+r.np+' of the hidden-target flicks came out clean, so this run used every flick. On visible flicks a correction can start before the flick ends and make a miss look smaller.');
+if(r.flag&&r.flag.length)notes.push(r.flag.map(n=>({R:'Right',L:'Left',D:'Down',U:'Up'})[n]).join(', ')+': your hidden and visible flicks disagreed, so '+(r.flag.length>1?'they stay':'it stays')+' unchanged.');
 if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
 if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit. The flick measurement ignores clicks, so this doesn\'t change your values.');
@@ -735,6 +768,7 @@ const pa=svg.querySelector('.pa'),pb=svg.querySelector('.pb');[pa,pb].forEach(p=
 requestAnimationFrame(()=>requestAnimationFrame(()=>{svg.querySelectorAll('.dot').forEach(d=>{d.style.opacity=1;d.style.transform='scale(1)'});pa.style.opacity=1;pb.style.opacity=1}))}
 }
 
+$('share').addEventListener('change',()=>{if($('share').checked){if(!R.shared)shareRun()}else unshareRun()});
 $('toBlind').addEventListener('click',()=>{briefFor('ab');show('brief')});
 $('toApply').addEventListener('click',()=>show('apply'));
 $('forget').addEventListener('click',()=>{store.set('runs',[]);store.set('history',[]);const b=R.base;if(b){delete b.pool;b.skipNote=null;b.hist=null;R.view='one';renderResults(b)}$('forget').textContent='Earlier runs forgotten';$('forget').disabled=true});
@@ -752,7 +786,7 @@ function combos(n,k){const out=[];const rec=(s,a)=>{if(a.length===k){out.push(a.
 function spreadOf(tr){const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d).map(t=>t.ratio))).filter(Number.isFinite);const m=mean(v);return v.length>=6?sd(v.map(x=>x/m))*100:NaN}
 
 function finishAB(){
-const tr=R.trials.filter(t=>t.round>0&&!t.timeout&&t.L);
+const tr=R.trials.filter(t=>t.round>0&&(t.timeout||t.L));
 const blocks=[];for(let b=1;b<=AB_BLOCKS;b++){const bt=tr.filter(t=>t.round===b);if(bt.length>=5)blocks.push({cond:bt[0].cond,lt:mean(bt.map(t=>Math.log(t.mt))),hit:bt.filter(t=>t.hit).length/bt.length})}
 const ok=blocks;
 const nF=ok.filter(b=>b.cond==='fix').length,nO=ok.length-nF;
@@ -761,18 +795,23 @@ const diff=lab=>mean(ok.filter((_,i)=>lab[i]==='off').map(b=>b.lt))-mean(ok.filt
 const obs=diff(ok.map(b=>b.cond));let ge=0,all=0;
 for(const cmb of combos(ok.length,nF)){const l=ok.map((_,i)=>cmb.includes(i)?'fix':'off');if(Math.abs(diff(l))>=Math.abs(obs)-1e-9)ge++;all++}
 const p=ge/all,v=tr.filter(t=>t.valid);
-const side=c=>({mt:Math.exp(mean(ok.filter(b=>b.cond===c).map(b=>b.lt))),hit:mean(ok.filter(b=>b.cond===c).map(b=>b.hit)),refl:mean(tr.filter(t=>t.cond===c).map(t=>t.misses||0)),spread:spreadOf(v.filter(t=>t.cond===c))});
-const res={when:Date.now(),obs,p,fix:side('fix'),off:side('off')};
-store.set('ab',res);renderVerdict(res);show('verdict')
+const side=c=>({mt:Math.exp(mean(ok.filter(b=>b.cond===c).map(b=>b.lt))),hit:mean(ok.filter(b=>b.cond===c).map(b=>b.hit)),refl:mean(tr.filter(t=>t.cond===c).map(t=>t.misses||0)),to:tr.filter(t=>t.cond===c&&t.timeout).length,spread:spreadOf(v.filter(t=>t.cond===c))});
+const res={when:Date.now(),obs,p,cap:R.tCap||3000,fix:side('fix'),off:side('off')};
+const fk=JSON.stringify(R.fix&&['R','L','D','U','rot'].map(k=>+(+R.fix[k]||0).toFixed(3)));const abh=store.get('abHist',[]);const prevAb=abh[abh.length-1];res.again=!!(prevAb&&prevAb.fk===fk&&prevAb.helped);const helpedNow=res.p<=.05&&res.obs>0&&!(res.fix.hit<res.off.hit-.05||res.fix.to>res.off.to+2);abh.push({fk,helped:helpedNow,when:res.when});store.set('abHist',abh.slice(-10));store.set('ab',res);shareAb(res);renderVerdict(res);show('verdict')
 }
 
 function renderVerdict(r){
 R.lastVer=r;
 const pct=(1-Math.exp(-r.obs))*100,sig=r.p<=.05;
-$('verdictWord').textContent=sig?(r.obs>0?'It helps':'It hurts'):'No clear difference';
+const sloppy=sig&&r.obs>0&&(r.fix.hit<r.off.hit-.05||(r.fix.to||0)>(r.off.to||0)+2);
+const helps=sig&&r.obs>0&&!sloppy;
+$('verdictWord').textContent=sloppy?'Faster, but sloppier':sig?(r.obs>0?'It helps':'It hurts'):'No clear difference';
 $('verdictText').textContent=sig?(r.obs>0?'With the fix you landed targets '+pct.toFixed(1)+'% faster. Chance alone gives a gap this big in '+(r.p<.01?'under 1%':Math.round(r.p*100)+'%')+' of shuffles.':'With the fix you were '+Math.abs(pct).toFixed(1)+'% slower, and that is unlikely to be chance. Skip these values.'):'The gap was '+Math.abs(pct).toFixed(1)+'%, and shuffling the labels gives one that big '+Math.round(r.p*100)+'% of the time. Anything you felt was probably placebo, so the values aren\'t worth applying yet.';
-$('vApply').style.display=sig&&r.obs>0?'':'none';
+if(sloppy)$('verdictText').textContent='With the fix you were '+pct.toFixed(1)+'% faster, but first-click hits went from '+Math.round(r.off.hit*100)+'% to '+Math.round(r.fix.hit*100)+'%'+((r.fix.to||0)>(r.off.to||0)?' and '+r.fix.to+' targets timed out instead of '+(r.off.to||0):'')+'. Being quicker by missing more isn\'t a real gain, so the values aren\'t worth applying yet.';
+if(helps&&r.again)$('verdictText').textContent+=' Your last blind check with these same values helped too, so the result held up twice.';
+$('vApply').style.display=helps?'':'none';
 const rows=[['Time per target','From clicking the bullseye to clicking the target, lower is better',r.fix.mt,r.off.mt,x=>Math.round(x)+' ms',false],['First-click hits','Share of targets hit with the first click, higher is better',r.fix.hit,r.off.hit,x=>Math.round(x*100)+'%',true],['Extra clicks','Misses before the hit, per target, lower is better',r.fix.refl,r.off.refl,x=>x.toFixed(2),false],['Direction spread','How unevenly first flicks land, lower is better',r.fix.spread,r.off.spread,x=>x.toFixed(1)+'%',false]];
+if((r.fix.to||0)+(r.off.to||0)>0)rows.splice(3,0,['Timed out','Targets not hit within '+((r.cap||3000)/1000)+' s, counted as '+((r.cap||3000)/1000)+' s in the time above',r.fix.to||0,r.off.to||0,x=>String(x),false]);
 $('bars').innerHTML=rows.map(rw=>{const mx=Math.max(rw[2],rw[3])||1;return '<div class="bar"><h3>'+rw[0]+' <span class="small">· '+rw[1]+'</span></h3><div class="tr fix"><span>With fix</span><div class="tk"><i data-w="'+(rw[2]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[2])?rw[4](rw[2]):'-')+'</span></div><div class="tr"><span>Without</span><div class="tk"><i data-w="'+(rw[3]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[3])?rw[4](rw[3]):'-')+'</span></div></div>'}).join('');
 requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#bars i').forEach(i=>i.style.width=(Number.isFinite(+i.dataset.w)?i.dataset.w:0)+'%')));
 }
