@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.15-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.15-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.16-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.16-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -141,7 +141,7 @@ Yes, in your browser on that PC. When you run it again with the same game, sensi
 <details>
 <summary><b>Does Octant send my data anywhere?</b></summary>
 
-Only if you tick "Share this run anonymously" on the results page. It's off every time. If you tick it, Octant sends your game, sensitivity, results, the mouse path of each flick and your blind check result if you do one. No name, account, IP address or time of day is stored, only the date. Unticking the box deletes the run straight away. The data is used to improve how Octant measures flicks.
+Only if you press "Share this run anonymously" on the results page. Nothing is sent otherwise. If you press it, Octant sends your game, sensitivity, results, the mouse path of each flick and your blind check result if you do one. No name, account, IP address or time of day is stored, only the date. "Delete it" next to the button removes the run straight away. The data is used to improve how Octant measures flicks.
 </details>
 
 <details>
