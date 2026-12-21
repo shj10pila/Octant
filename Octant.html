@@ -293,9 +293,9 @@ pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18p
 <button class="link back" data-go="results">Back to results</button>
 <h2 style="margin-top:36px">Apply in Raw Accel</h2>
 <ol class="steps">
-<li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: download the RawAccel zip under Assets (not the green Code button), unzip it, run installer.exe and restart. It's a signed driver that Valorant, FACEIT and Quake Champions anti-cheat allow. If it won't install, it needs Windows 10 or 11 with the Visual C++ 2019 runtime and .NET Framework 4.7.2.</p></li>
-<li><p>Close the Raw Accel window if it's open, because clicking Apply there later replaces Octant's values. Then open the Raw Accel folder, click the address bar at the top of the window, type <b>powershell</b> and press Enter.</p></li>
-<li><div><p>Paste this command and press Enter. The first time, it saves a backup of your settings. Then it writes your five values and applies them. If a Raw Accel box says it generated a default settings file, click OK and it carries on. Your mouse changes about a second later.</p><label class="toggle"><input type="checkbox" id="boot">Keep these values after a restart. They come back on their own a few seconds after you sign in.</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
+<li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: download the zip, unzip it, run installer.exe and restart. It's a signed driver that anti-cheats like Valorant's and FACEIT allow.</p></li>
+<li><p>Open the Raw Accel folder, click the address bar at the top of the window, type <b>powershell</b> and press Enter.</p></li>
+<li><div><p>Paste this command and press Enter. It backs up your current settings, then applies the new values.</p><label class="toggle"><input type="checkbox" id="boot">Keep these values after a restart. They come back on their own a few seconds after you sign in.</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
 <details class="manual"><summary>Prefer to edit the file by hand?</summary><p class="small">Open settings.json in Notepad, replace these five lines inside the profile, save, then drag settings.json onto writer.exe.</p><pre id="cfg"></pre><button class="btn" id="copy">Copy lines</button></details></div></li>
 <li><div><p>Check your fix on another day. Octant fills in your new values and measures what's left.</p><button class="btn sm" id="checkFix">Check my fix</button></div></li>
 </ol>
@@ -683,7 +683,7 @@ if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 if(R.mode==='ab'){finishAB();return}
 const tr=R.trials.filter(t=>t.valid);
 if(tr.length<60){$('cancelTitle').textContent='Not enough clean flicks';$('restart').textContent='Start over';$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
-const c=cfg(),sol=solveRun(tr),safe=!!store.get('safe',false);const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
+const c=cfg(),sol=solveRun(tr),safe=false;const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
 const done=R.trials.filter(t=>t.round>0&&!t.timeout&&!t.probe);
 const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});

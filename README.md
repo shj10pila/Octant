@@ -31,7 +31,7 @@
 1. Download **Octant.html**.
 2. Double-click it. It opens in your browser.
 3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets vanish as soon as you start moving, in random order: flick to where you remember it was and click, like a normal shot.
-4. If Octant finds a pattern, run the blind check. If it says **It helps**, close the Raw Accel window, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
+4. If Octant finds a pattern, run the blind check. If it says **It helps**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
 
 Octant is in beta. If a result looks wrong, open an issue with a screenshot of your results page.
 

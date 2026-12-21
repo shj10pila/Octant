@@ -72,7 +72,13 @@ async (opt) => {
       emit(replayPath(aimed, primDur));
     } else {
       const aim = handMap(T), end = { x: aim.x + ux * nA - uy * nP, y: aim.y + uy * nA + ux * nP };
-      if (!t.probe && opt.blend && rnd() < opt.blend) emit(segment({ x: 0, y: 0 }, { x: T.x + ux * nA * .3, y: T.y + uy * nA * .3 }, primDur + 70));
+      if (!t.probe && opt.blend && rnd() < opt.blend) {
+        const on = R.mode === 'ab' && t.cond === 'fix' && R.fix, f = R.fix;
+        const F = v => { if (!on) return v; const r = rot(v, f.rot); return { x: r.x * (r.x >= 0 ? f.R : f.L) * f.n, y: r.y * (r.y >= 0 ? f.D : f.U) * f.n }; };
+        const Finv = v => { if (!on) return v; const u = { x: v.x / ((v.x >= 0 ? f.R : f.L) * f.n), y: v.y / ((v.y >= 0 ? f.D : f.U) * f.n) }; return rot(u, -f.rot); };
+        const w = Finv(T), h = F(handMap(w)), e = Math.hypot(h.x - T.x, h.y - T.y) / L;
+        emit(segment({ x: 0, y: 0 }, { x: w.x + ux * nA * .3, y: w.y + uy * nA * .3 }, primDur + 40 + 400 * e));
+      }
       else emit(segment({ x: 0, y: 0 }, end, primDur));
     }
     if (t.probe) { vt += 40 + rnd() * 80; O.press(vt); while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 20)); n++; continue; }
