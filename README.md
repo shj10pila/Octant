@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.20-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.20-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.21-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.21-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -103,7 +103,7 @@ No delay you could measure. Raw Accel changes each mouse packet inside the drive
 <details>
 <summary><b>Is it safe with anti-cheat?</b></summary>
 
-Octant itself is a web page and never touches your games. Raw Accel's FAQ says the Valorant, FACEIT and Quake Champions anti-cheat teams have confirmed it's allowed.
+Octant itself is a web page and never touches your games. Raw Accel is a signed driver, and [its FAQ](https://github.com/RawAccelOfficial/rawaccel/blob/master/doc/FAQ.md) says it works in FACEIT and Valorant matches, but also that it can't guarantee what an anti-cheat decides. If you're unsure, check your game's rules first.
 </details>
 
 <details>
