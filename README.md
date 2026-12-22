@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.21-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.21-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.22-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.22-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -31,7 +31,7 @@
 1. Download **Octant.html**.
 2. Double-click it. It opens in your browser.
 3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets vanish as soon as you start moving, in random order: flick to where you remember it was and click, like a normal shot.
-4. If Octant finds a pattern, run the blind check. If it says **It helps**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
+4. If Octant finds a pattern, run the blind check. If it says **Faster with the fix**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
 
 Octant is in beta. If a result looks wrong, open an issue with a screenshot of your results page.
 
@@ -63,7 +63,7 @@ The test looks like a game. The crosshair stays in the middle and the view turns
   </tr>
   <tr>
     <td>Where your first flick lands in eight directions, compared with your own average, plus the five Raw Accel values that even it out.</td>
-    <td>13 blocks of 8 flicks, with the fix on in some and off in others. Octant only says it helps if your times with the fix beat the others by more than luck would give.</td>
+    <td>13 blocks of 8 flicks, with the fix on in some and off in others. It says you're faster with the fix only if the gap is bigger than luck would give.</td>
     <td>Backs up your Raw Accel settings, writes the values and applies them. Nothing to edit by hand.</td>
   </tr>
 </table>
@@ -101,9 +101,9 @@ No delay you could measure. Raw Accel changes each mouse packet inside the drive
 </details>
 
 <details>
-<summary><b>Is it safe with anti-cheat?</b></summary>
+<summary><b>Is it a cheat?</b></summary>
 
-Octant itself is a web page and never touches your games. Raw Accel is a signed driver, and [its FAQ](https://github.com/RawAccelOfficial/rawaccel/blob/master/doc/FAQ.md) says it works in FACEIT and Valorant matches, but also that it can't guarantee what an anti-cheat decides. If you're unsure, check your game's rules first.
+No. It only changes your mouse sensitivity in each direction. It doesn't aim for you, and it doesn't read or change anything in your game.
 </details>
 
 <details>
@@ -115,7 +115,7 @@ It can be. If left and right get different speeds, a target strafing back and fo
 <details>
 <summary><b>How do I know it works for me?</b></summary>
 
-That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result and means your current settings already work for you. If the fix only makes you faster by missing more, it says "Faster, but sloppier" and doesn't offer to apply it. A target you never hit counts as its full time limit, so skipping hard targets can't make a fix look good. Running the test again on another day also helps: Octant tells you when two runs agree.
+That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result and means your current settings already work for you. If the fix only makes you faster by missing more, it says "Faster, but less accurate" and doesn't offer to apply it. A target you never hit counts as its full time limit, so skipping hard targets can't make a fix look good. Running the test again on another day also helps: Octant tells you when two runs agree.
 </details>
 
 <details>
@@ -151,7 +151,7 @@ For every flick, Octant finds where the first fast movement ended: speed drops b
 
 Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, the change is at least 2% (smaller changes do nothing you could feel). One run changes a direction by at most 10% and rotation by at most 5 degrees, so a bigger pattern gets fixed over two runs with Check my fix in between.
 
-The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, with timed-out targets counted at the full limit, tested against all 924 ways of labelling the blocks. A faster result only counts as "It helps" if first-click hits didn't drop by more than 5 points and no more than 2 extra targets timed out. When two blind checks in a row with the same values both help, the verdict says so.
+The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, with timed-out targets counted at the full limit, tested against all 924 ways of labelling the blocks. A faster result only counts as "Faster with the fix" if first-click hits didn't drop by more than 5 points and no more than 2 extra targets timed out. When two blind checks in a row with the same values both help, the verdict says so.
 
 Octant also records reaction time, where your first click landed, instinct clicks (within 0.1 s of the flick stopping), extra clicks before the hit, and time to hit. Hover a direction on the results target to see them.
 </details>

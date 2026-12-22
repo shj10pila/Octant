@@ -254,7 +254,7 @@ html.running,html.running body{overflow:hidden}
 
 <style>
 #verdict .wrap{max-width:860px;justify-content:center}
-#verdictWord{font-size:clamp(64px,12vw,140px)}
+#verdictWord{font-size:clamp(48px,8vw,92px)}
 #verdictText{font-size:20px;max-width:52ch;margin:18px 0 30px}
 .bars{display:grid;gap:22px;margin-bottom:30px}
 .bar h3{font-family:Barlow,sans-serif;font-weight:600;font-size:16px;margin-bottom:8px}
@@ -394,7 +394,7 @@ crossO(c,px,py,9,3,DC.ink,DC.paper);
 function crossO(c,x,y,a,g,ink,paper){c.save();c.lineCap='square';c.strokeStyle=paper||col('--paper');c.lineWidth=4.5;cross(c,x,y,a,g);c.strokeStyle=ink;c.lineWidth=2;cross(c,x,y,a,g);c.restore()}
 function cross(c,x,y,a,g){c.beginPath();c.moveTo(x-a,y);c.lineTo(x-g,y);c.moveTo(x+g,y);c.lineTo(x+a,y);c.moveTo(x,y-a);c.lineTo(x,y-g);c.moveTo(x,y+g);c.lineTo(x,y+a);c.stroke()}
 
-const fieldEl=$('field'),fx=fieldEl.getContext('2d',{alpha:false,desynchronized:true});
+const fieldEl=$('field'),fx=fieldEl.getContext('2d',{alpha:false});
 const R={mode:'cal',state:'idle',input:'none',queue:[],trial:null,trials:[],pos:{x:0,y:0},real:{x:0,y:0},W:0,H:0,dpr:1,scale:1,ppd:10,fix:null,fx:[],raf:0,timer:0,size:null,total:0,done:0,homeT:0};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
@@ -665,7 +665,7 @@ const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
 return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.21-beta';
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.22-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
@@ -702,8 +702,8 @@ per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
 const res={when:Date.now(),per,rec,clicks,stalls:R.stalls,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
 const hist=store.get('history',[]),prevRun=hist[hist.length-1];
 const sgn=v=>Math.abs(v-1)<1e-6?0:Math.sign(v-1);
-if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Matches your previous run from '+day+', which is a good sign the pattern is real.':'Doesn\'t match your previous run from '+day+'. Run it again on another day before applying anything.';res.agree=same}
-else res.hist='Run it again on another day. A pattern that shows up twice is the one worth trusting.';
+if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Same result as your run from '+day+'.':'Different result from your run from '+day+'. Run it again on another day before you apply anything.';res.agree=same}
+else res.hist='Run it again on another day to see if you get the same result.';
 hist.push({when:res.when,rec,fix});store.set('history',hist.slice(-12));
 const key=JSON.stringify([c.g.id,+c.sens.toFixed(4),+c.vfov.toFixed(2),c.disp,+c.ax.toFixed(6),+c.ay.toFixed(6),c.out,c.yx,c.lr,c.ud,c.rot]);let runs=store.get('runs',[]);
 const fmtD=w=>new Date(w).toDateString()===new Date(res.when).toDateString()?'earlier today':new Date(w).toLocaleDateString(undefined,{month:'short',day:'numeric'});
@@ -733,11 +733,11 @@ const spreadB=sd(r.per.map(p=>p.rel))*100,spreadA=sd(r.per.map(p=>p.after))*100;
 if(changed&&spreadA>=spreadB*.95)changed=false;
 r.changed=changed;
 const share=spreadB>0?Math.max(0,Math.round((1-spreadA/spreadB)*100)):0;
-if(changed){$('resTitle').textContent=(r.refine?'Still: ':'')+worst.name+' flicks '+(worst.rel<1?'land ':'go ')+pct+'% '+(worst.rel<1?'short':'too far');$('resSub').textContent=(r.refine?'Starting from the values you already use, a ':'A ')+'further fix cuts your direction spread from '.slice(r.refine?0:8)+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can fix about '+share+'% of your pattern'+(r.safe?' in tracking-safe mode, which keeps left and right, and up and down, at the same speed.':'. It can\'t set diagonals on their own, so they improve less.')}
-else if(r.safe&&rawChanged){$('resTitle').textContent='Tracking-safe leaves nothing useful to change';$('resSub').textContent='The part of your pattern tracking-safe mode can fix is too small to help, because it keeps opposite directions at the same speed. Turn it off to see the full fix.'}
-else if(r.refine){$('resTitle').textContent='Your fix is holding';$('resSub').textContent='With the Octant values you already use, no direction is off by more than your normal spread. Keep them.'}
-else if(pct>=3){$('resTitle').textContent='No pattern worth fixing yet';$('resSub').textContent='Your directions differ by up to '+pct+'%, but the two halves of the run disagreed or the gaps were within your normal spread, so Octant changes nothing. '+(r.pooled?'Run it again on another day: Octant combines your last 3 runs.':'Run it again on another day, and Octant will combine both runs for a clearer answer.')}
-else{$('resTitle').textContent='Your flicks land evenly in every direction';$('resSub').textContent='Direction spread is only '+spreadB.toFixed(1)+'%, so there is nothing to fix.'}
+if(changed){$('resTitle').textContent='You '+(r.refine?'still ':'')+(worst.rel<1?'undershoot ':'overshoot ')+worst.name.toLowerCase()+' by '+pct+'%';$('resSub').textContent=(r.refine?'Starting from the values you already use, a ':'A ')+'further fix cuts your direction spread from '.slice(r.refine?0:8)+spreadB.toFixed(1)+'% to about '+spreadA.toFixed(1)+'%. Raw Accel can fix about '+share+'% of your pattern'+(r.safe?' in tracking-safe mode, which keeps left and right, and up and down, at the same speed.':'. It can\'t set diagonals on their own, so they improve less.')}
+else if(r.safe&&rawChanged){$('resTitle').textContent='No change with Tracking-safe on';$('resSub').textContent='Tracking-safe keeps opposite directions at the same speed, and what it can still change here is too small to help. Turn it off to see the full fix.'}
+else if(r.refine){$('resTitle').textContent='No more changes needed';$('resSub').textContent='Your current values already even out your flicks, so keep them.'}
+else if(pct>=3){$('resTitle').textContent='No changes for now';$('resSub').textContent='Your directions differ by up to '+pct+'%, but your flicks weren\'t consistent enough to tell which ones are off. '+(r.pooled?'Run it again on another day: Octant combines your last 3 runs.':'Run it again on another day, and Octant will combine both runs for a clearer answer.')}
+else{$('resTitle').textContent='No changes needed';$('resSub').textContent='Your flicks go about the same distance in every direction. They only differ by about '+spreadB.toFixed(1)+'%.'}
 $('toBlind').style.display=changed?'':'none';$('toApply').style.display=changed?'':'none';
 const RV=changed?r.rec:r.prev;if(!changed)r.per.forEach(p=>{p.after=p.rel});
 const V=[['Output DPI',RV.out,r.prev.out,0],['Y/X',RV.yx,r.prev.yx,3],['Left',RV.lr,r.prev.lr,3],['Up',RV.ud,r.prev.ud,3],['Rotation',RV.rot,r.prev.rot,1]];
@@ -824,10 +824,10 @@ R.lastVer=r;
 const pct=(1-Math.exp(-r.obs))*100,sig=r.p<=.05;
 const sloppy=sig&&r.obs>0&&(r.fix.hit<r.off.hit-.05||(r.fix.to||0)>(r.off.to||0)+2);
 const helps=sig&&r.obs>0&&!sloppy;
-$('verdictWord').textContent=sloppy?'Faster, but sloppier':sig?(r.obs>0?'It helps':'It hurts'):'No clear difference';
-$('verdictText').textContent=sig?(r.obs>0?'With the fix you landed targets '+pct.toFixed(1)+'% faster. Chance alone gives a gap this big in '+(r.p<.01?'under 1%':Math.round(r.p*100)+'%')+' of shuffles.':'With the fix you were '+Math.abs(pct).toFixed(1)+'% slower, and that is unlikely to be chance. Skip these values.'):'The gap was '+Math.abs(pct).toFixed(1)+'%, and shuffling the labels gives one that big '+Math.round(r.p*100)+'% of the time. Anything you felt was probably placebo, so the values aren\'t worth applying yet.';
-if(sloppy)$('verdictText').textContent='With the fix you were '+pct.toFixed(1)+'% faster, but first-click hits went from '+Math.round(r.off.hit*100)+'% to '+Math.round(r.fix.hit*100)+'%'+((r.fix.to||0)>(r.off.to||0)?' and '+r.fix.to+' targets timed out instead of '+(r.off.to||0):'')+'. Being quicker by missing more isn\'t a real gain, so the values aren\'t worth applying yet.';
-if(helps&&r.again)$('verdictText').textContent+=' Your last blind check with these same values helped too, so the result held up twice.';
+$('verdictWord').textContent=sloppy?'Faster, but less accurate':sig?(r.obs>0?'Faster with the fix':'Slower with the fix'):'No clear difference';
+const gap=Math.abs(pct).toFixed(1)+'% '+(pct>=0?'faster':'slower'),luck=r.p<.01?'less than 1%':'about '+Math.round(r.p*100)+'%';
+$('verdictText').textContent=sloppy?'You were '+gap+' with the fix, but '+[r.fix.hit<r.off.hit?'hit '+Math.round(r.fix.hit*100)+'% of targets on the first click instead of '+Math.round(r.off.hit*100)+'%':'',(r.fix.to||0)>(r.off.to||0)?r.fix.to+' targets timed out instead of '+(r.off.to||0):''].filter(Boolean).join(', and ')+'. Don\'t apply these values yet.':sig?(r.obs>0?'You hit targets '+gap+' with the fix. If the fix did nothing, a gap this big would happen '+luck+' of the time.':'You were '+gap+' with the fix, so don\'t apply these values.'):'You were '+gap+' with the fix, but that could be luck. A gap this big happens '+luck+' of the time even when nothing changes. Don\'t apply these values yet.';
+if(helps&&r.again)$('verdictText').textContent+=' You were also faster the last time you checked these values.';
 $('vApply').style.display=helps?'':'none';
 const rows=[['Time per target','From clicking the bullseye to clicking the target, lower is better',r.fix.mt,r.off.mt,x=>Math.round(x)+' ms',false],['First-click hits','Share of targets hit with the first click, higher is better',r.fix.hit,r.off.hit,x=>Math.round(x*100)+'%',true],['Extra clicks','Misses before the hit, per target, lower is better',r.fix.refl,r.off.refl,x=>x.toFixed(2),false],['Direction spread','How unevenly first flicks land, lower is better',r.fix.spread,r.off.spread,x=>x.toFixed(1)+'%',false]];
 if((r.fix.to||0)+(r.off.to||0)>0)rows.splice(3,0,['Timed out','Targets not hit within '+((r.cap||2500)/1000)+' s, counted as '+((r.cap||2500)/1000)+' s in the time above',r.fix.to||0,r.off.to||0,x=>String(x),false]);
