@@ -293,7 +293,7 @@ pre{background:var(--ink);color:var(--paper);border-radius:14px;padding:16px 18p
 <button class="link back" data-go="results">Back to results</button>
 <h2 style="margin-top:36px">Apply in Raw Accel</h2>
 <ol class="steps">
-<li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: download the zip, unzip it, run installer.exe and restart. It's a signed driver that anti-cheats like Valorant's and FACEIT allow.</p></li>
+<li><p>Install Raw Accel from <a href="https://github.com/RawAccelOfficial/rawaccel/releases" target="_blank" rel="noopener">its GitHub releases page</a>: download the zip, unzip it, run installer.exe and restart. It's a signed driver.</p></li>
 <li><p>Open the Raw Accel folder, click the address bar at the top of the window, type <b>powershell</b> and press Enter.</p></li>
 <li><div><p>Paste this command and press Enter. It backs up your current settings, then applies the new values.</p><label class="toggle"><input type="checkbox" id="boot">Keep these values after a restart. They come back on their own a few seconds after you sign in.</label><pre id="ps"></pre><button class="btn hot" id="copyPs">Copy command</button>
 <details class="manual"><summary>Prefer to edit the file by hand?</summary><p class="small">Open settings.json in Notepad, replace these five lines inside the profile, save, then drag settings.json onto writer.exe.</p><pre id="cfg"></pre><button class="btn" id="copy">Copy lines</button></details></div></li>
@@ -498,13 +498,14 @@ const lim=Math.max(R.W,R.H);R.pos.x=Math.max(-lim,Math.min(lim,R.pos.x));R.pos.y
 if(R.state==='go'){t.cum.x+=dx;t.cum.y+=dy;t.samples.push([ts,t.cum.x,t.cum.y]);if(t.probe)probeTrack(t,ts)}
 }
 function probeTrack(t,ts){
-if(!t.hidden){const dx=R.pos.x-t.start.x,dy=R.pos.y-t.start.y,Tx=t.tgt.x-t.start.x,Ty=t.tgt.y-t.start.y,L=Math.hypot(Tx,Ty),d=Math.hypot(dx,dy);if(!L||!d)return;const al=(dx*Tx+dy*Ty)/L;if(al>=Math.max(.02*L,.25*R.ppd)&&al/d>=Math.SQRT1_2){t.hidden=true;t.hideTs=ts;t.pk=0;t.lowSince=0;R.hidN=(R.hidN||0)+1}return}
+if(!t.hidden){const dx=R.pos.x-t.start.x,dy=R.pos.y-t.start.y,Tx=t.tgt.x-t.start.x,Ty=t.tgt.y-t.start.y,L=Math.hypot(Tx,Ty),d=Math.hypot(dx,dy);if(!L||!d)return;const al=(dx*Tx+dy*Ty)/L;if(al>=Math.max(.02*L,.25*R.ppd)&&al/d>=Math.SQRT1_2){t.hidden=true;t.hideTs=ts;t.pk=0;t.lowSince=0;if(t.presses.length)t.clickedAt=ts;probeDue(t,ts,t.clickedAt?120:600);R.hidN=(R.hidN||0)+1}return}
 const s=t.samples;let j=s.length-1;while(j>0&&ts-s[j][0]<6)j--;const dt=ts-s[j][0];
 if(dt>0){const sp=Math.hypot(t.cum.x-s[j][1],t.cum.y-s[j][2])/dt;if(sp>t.pk)t.pk=sp;if(t.clickedAt&&t.pk>0){if(sp<t.pk*.08){if(!t.lowSince)t.lowSince=ts;else if(ts-t.lowSince>=80){endProbe(t,ts);return}}else t.lowSince=0}}
 if(t.clickedAt&&ts-t.clickedAt>800){endProbe(t,ts);return}
-clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endProbe(t,ts)},t.clickedAt?120:1500)
+probeDue(t,ts,t.clickedAt?120:600)
 }
-function endProbe(t,ts){clearTimeout(R.ptimer);if(R.trial===t&&R.state==='go')endTrial(false,false,ts)}
+function probeDue(t,ts,ms){t.dueTs=ts;t.due=performance.now()+ms}
+function endProbe(t,ts){if(R.trial===t&&R.state==='go')endTrial(false,false,ts)}
 fieldEl.addEventListener('pointermove',e=>{
 if(cur!=='run')return;
 let list=e.getCoalescedEvents?e.getCoalescedEvents():[];
@@ -523,11 +524,11 @@ t.start={x:R.pos.x,y:R.pos.y};t.tgt=aimTarget(t);t.t0=ts;t.shownAt=performance.n
 R.timer=setTimeout(()=>{if(R.trial===t&&R.state==='go')endTrial(false,true,performance.now())},R.tCap||2500)
 }else{const g=ts-R.lastHitTs;if(g<150)R.postHit.push(g);else R.homeMiss++}
 return}
-if(R.state==='go'){if(t.hidden){if(!t.clickedAt){t.clickedAt=ts;t.presses.push({ts,x:R.pos.x,y:R.pos.y});clearTimeout(R.ptimer);R.ptimer=setTimeout(()=>endProbe(t,ts),150)}return}if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
+if(R.state==='go'){if(t.hidden){if(!t.clickedAt){t.clickedAt=ts;t.presses.push({ts,x:R.pos.x,y:R.pos.y});probeDue(t,ts,150)}return}if(onTarget(t.tgt.x,t.tgt.y,tgtR()))endTrial(t.misses===0,false,ts);else{t.misses++;t.presses.push({ts,x:R.pos.x,y:R.pos.y});R.fxs.push({x:R.pos.x,y:R.pos.y,t:performance.now(),hit:false,miss:true})}}
 }
 
 function endTrial(hit,timeout,ts){
-clearTimeout(R.timer);clearTimeout(R.ptimer);
+clearTimeout(R.timer);
 const t=R.trial;
 t.hit=hit;t.timeout=timeout;t.tEnd=ts;t.endPos={x:R.pos.x,y:R.pos.y};if(!timeout&&!t.hidden)t.presses.push({ts,x:R.pos.x,y:R.pos.y});t.mt=timeout?(R.tCap||2500):ts-t.t0;
 t.T={x:(t.tgt.x-t.start.x)/R.sx,y:(t.tgt.y-t.start.y)/R.sy};
@@ -544,6 +545,7 @@ function frame(now){
 R.raf=requestAnimationFrame(frame);
 if(R.lastF&&now-R.lastF>250&&R.stalls&&!R.stalls.some(x=>x.kind==='page'&&Math.abs(now-x.t)<1500))R.stalls.push({kind:'frame',t:now,at:R.done,ms:Math.round(now-R.lastF),mem:performance.memory?Math.round(performance.memory.usedJSHeapSize/1048576):null});R.lastF=now;
 if(cur!=='run'){cancelAnimationFrame(R.raf);R.raf=0;return}
+{const q=R.trial;if(q&&q.hidden&&q.due&&R.state==='go'&&performance.now()>=q.due)endProbe(q,q.dueTs)}
 const c=fx,W=R.W,H=R.H,cx=W/2,cy=H/2;
 c.setTransform(R.dpr,0,0,R.dpr,0,0);
 const ink=C.ink,paper=C.paper;
@@ -572,7 +574,7 @@ if(R.state!=='prep'){if(fp())crossO(c,cx,cy,10,3,ink,paper);else crossO(c,cx+R.p
 
 function abort(why){
 if(cur!=='run'||R.state==='done')return;
-clearTimeout(R.timer);clearTimeout(R.ptimer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
+clearTimeout(R.timer);R.state='aborted';R.trial=null;$('count').textContent='';$('lockAsk').hidden=true;document.documentElement.classList.remove('running');
 if(document.pointerLockElement)document.exitPointerLock();
 if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
 $('cancelTitle').textContent='Run cancelled';$('restart').textContent='Start over';$('cancelWhy').textContent=why+' Octant only scores complete runs, because a break changes how you aim.';
@@ -663,7 +665,7 @@ const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const
 const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
 return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.20-beta';
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.21-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
