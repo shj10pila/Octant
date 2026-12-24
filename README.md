@@ -170,15 +170,9 @@ Every change is tested with simulated players. A script opens Octant in a hidden
 - A generated one that flicks smoothly, misses a little, reacts with a delay and corrects its aim.
 - One that replays mouse movements recorded from people in the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge).
 
-Each player gets an aim problem we picked, so we know the right answer. Results from the last 38 runs:
+Each player gets an aim problem we picked, so we know the right answer. Octant finds the right directions and changes nothing for players with no problem. When the problem is small, the blind check often says "No clear difference", because one check is too short to be sure.
 
-| Player | Octant's values | Blind check |
-|---|---|---|
-| 12 with a big problem (left 12% too far, up 8% short, 3 degree tilt) | Right direction in all 12, within 0.04 of the right value | Faster with the fix in 11 |
-| 12 with a small problem (left 6% too far, up 5% short) | Right direction in all 12, within 0.03 of the right value | Faster with the fix in 3, no clear difference in 9 |
-| 14 with no problem | No changes in all 14 | Not needed |
-
-So a small problem usually gets fixed, but one blind check often can't prove it. These are simulated players. There isn't enough data from people yet to say how much Octant helps.
+There isn't enough data from people yet to say how much Octant helps.
 
 `test/flicks.py` checks the flick measurement on its own with hand-made movements: different polling rates, overshoots, stopping and correcting, and corrections that start before the flick ends.
 
