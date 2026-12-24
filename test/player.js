@@ -66,7 +66,7 @@ async (opt) => {
     vt += 170 + rnd() * 90 + (opt.slow || 0);
     const ID = Math.log2(Apx / (2 * W) + 1), primDur = (110 + 55 * ID) * (0.9 + rnd() * 0.2);
     const L = Math.hypot(T.x, T.y), ux = T.x / L, uy = T.y / L;
-    const nA = gauss() * (opt.noise ?? 0.05) * L, nP = gauss() * (opt.noise ?? 0.05) * 0.5 * L;
+    const nA = gauss() * (opt.noise ?? 0.11) * L, nP = gauss() * (opt.noise ?? 0.11) * 0.62 * L;
     if (strokes) {
       const aimed = { x: T.x + ux * nA - uy * nP, y: T.y + uy * nA + ux * nP };
       emit(replayPath(aimed, primDur));
