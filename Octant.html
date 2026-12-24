@@ -242,9 +242,9 @@ html.running,html.running body{overflow:hidden}
 <p id="resSub"></p>
 <div class="vals" id="vals"></div>
 <label class="toggle" id="safeRow" hidden><input type="checkbox" id="safe">Tracking-safe: keep left and right, and up and down, at the same speed</label>
-<div class="row"><button class="btn hot" id="toBlind">Run the blind check</button><button class="link" id="toApply">Apply without checking</button><button class="link" id="again">Run again</button><button class="link" id="forget">Forget earlier runs</button></div>
+<div class="row"><button class="btn hot" id="toApply">Apply in Raw Accel</button><button class="link" id="toBlind">Run a blind check</button><button class="link" id="again">Run again</button><button class="link" id="forget">Forget earlier runs</button></div>
 <ul class="notes" id="notes"></ul>
-<details class="manual" id="howRead"><summary>How to read this</summary><ul class="notes"><li>Each dot shows how far your first flick went in that direction, compared with your average. 100% is your average, so 105% means flicks that way go 5% further than the rest.</li><li>The dashed line shows where the dots would sit after the fix. With no fix, it matches your average.</li><li>Octant only changes a value when the gap is bigger than your normal flick-to-flick variation and shows up in both halves of the run.</li><li>First-click hits, extra clicks and time to hit describe your clicking. They don't change your values.</li></ul></details>
+<details class="manual" id="howRead"><summary>How to read this</summary><ul class="notes"><li>Each dot shows about how far your first flicks go in that direction, compared with your average. 100% is your average, so 105% means flicks that way go 5% further than the rest.</li><li>The dashed line shows where the dots would sit after the fix. With no fix, it matches your average.</li><li>Octant only changes your values when luck alone would give a pattern like yours less than 5% of the time.</li><li>First-click hits, extra clicks and time to hit describe your clicking. They don't change your values.</li></ul></details>
 <div class="share" id="shareRow" hidden><div class="row"><button class="btn sm" id="shareBtn">Share this run anonymously</button><button class="link" id="unshareBtn" hidden>Delete it</button></div><p class="small" id="shareNote">Sends your game, sensitivity, results and the mouse path of each flick, plus your blind check result if you do one. No name, account or IP address. You can delete it again here.</p></div>
 </div>
 </div>
@@ -624,37 +624,34 @@ const sd=a=>{const m=mean(a);return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/Math
 const median=a=>{if(!a.length)return NaN;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
 function rot(v,deg){const r=deg*Math.PI/180,c=Math.cos(r),s=Math.sin(r);return{x:v.x*c-v.y*s,y:v.x*s+v.y*c}}
 
-function fitK(tr,rd){
-const o={R:[],L:[],D:[],U:[]};
-for(const t of tr){const E=rot(t.E,rd),T=t.T,L=Math.hypot(T.x,T.y);
-if(Math.abs(T.x)>=.3*L&&E.x*T.x>0)o[T.x>0?'R':'L'].push(T.x/E.x);
-if(Math.abs(T.y)>=.3*L&&E.y*T.y>0)o[T.y>0?'D':'U'].push(T.y/E.y)}
-const k={};for(const n in o)k[n]=o[n].length?median(o[n]):1;
-const m=(k.R+k.L+k.D+k.U)/4;for(const n in k)k[n]/=m;return k
-}
-const shrink=(d,se)=>d*d/(d*d+se*se||1);
-const Z=2.5;
-function solve(tr){
-const byR={};for(const t of tr)(byR[t.round]=byR[t.round]||[]).push(t);const rs=Object.values(byR);
-const pickR=()=>rs.map(()=>rs[Math.floor(Math.random()*rs.length)]).flat();
-const horiz=a=>a.filter(t=>t.dir===0||t.dir===4).map(t=>t.angErr);
-const rm=median(horiz(tr)),rb=[];for(let b=0;b<250;b++)rb.push(median(horiz(pickR())));
-const rse=sd(rb);let dRot=Math.abs(rm)>Z*rse?-rm*shrink(rm,rse):0;if(Math.abs(dRot)<.5)dRot=0;dRot=Math.max(-5,Math.min(5,dRot));
-const k=fitK(tr,dRot),boots={R:[],L:[],D:[],U:[]};
-for(let b=0;b<250;b++){const kb=fitK(pickR(),dRot);for(const n in kb)boots[n].push(kb[n])}
-const ha=fitK(tr.filter(t=>t.round%2===1),dRot),hb=fitK(tr.filter(t=>t.round%2===0),dRot);
-const kf={},se={};for(const n in k){se[n]=sd(boots[n]);const d=k[n]-1,agree=Math.sign(ha[n]-1)===Math.sign(hb[n]-1);const g=d*shrink(d,se[n]);kf[n]=Math.abs(d)>Z*se[n]&&agree&&Math.abs(g)>=.02?Math.max(.9,Math.min(1.1,1+g)):1}
-return{k,kf,se,dRot,rm,rse}
+const mul=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((q,v,k)=>q+v*B[k][j],0)));
+const tpose=A=>A[0].map((_,j)=>A.map(r=>r[j]));
+function invert(A){const n=A.length,M=A.map((r,i)=>[...r,...r.map((_,j)=>i===j?1:0)]);let det=1;
+for(let c=0;c<n;c++){let p=c;for(let r=c+1;r<n;r++)if(Math.abs(M[r][c])>Math.abs(M[p][c]))p=r;[M[c],M[p]]=[M[p],M[c]];const d=M[c][c];det*=d;for(let j=0;j<2*n;j++)M[c][j]/=d;
+for(let r=0;r<n;r++)if(r!==c){const f=M[r][c];if(f)for(let j=0;j<2*n;j++)M[r][j]-=f*M[c][j]}}
+return{m:M.map(r=>r.slice(n)),det:Math.abs(det)}}
+const mad=a=>{const m=median(a);return 1.4826*median(a.map(x=>Math.abs(x-m)))||1e-4};
+const CON=[[1,-1,0,0,0,0],[0,0,1,-1,0,0],[.5,.5,-.5,-.5,0,0],[0,0,0,0,1,0]];
+const TO5=[[.5,0,.5,0],[-.5,0,.5,0],[0,.5,-.5,0],[0,-.5,-.5,0],[0,0,0,1]];
+function fitFlicks(tr){
+const m=median(tr.map(t=>t.ratio)),rows=[];
+for(const t of tr){const L=Math.hypot(t.T.x,t.T.y),c=t.T.x/L,q=t.T.y/L,R=c>0?1:0,D=q>0?1:0;
+rows.push({y:Math.log(t.ratio/m),x:[R*c*c,(1-R)*c*c,D*q*q,(1-D)*q*q,0,1],s:0},{y:t.angErr*Math.PI/180,x:[-R*c*q,(R-1)*c*q,D*c*q,(1-D)*c*q,1,0],s:1})}
+let b=[0,0,0,0,0,0],cov;
+for(let it=0;it<8;it++){const res=rows.map(r=>r.y-r.x.reduce((a,v,i)=>a+v*b[i],0)),sg=[0,1].map(k=>mad(res.filter((_,i)=>rows[i].s===k)));
+const A=b.map((_,i)=>b.map((_,j)=>i===j?(i<4?1:1e-6):0)),g=b.map(()=>0);
+rows.forEach((r,n)=>{const e=sg[r.s],w=Math.min(1,1.6*e/Math.max(1e-9,Math.abs(res[n])))/(e*e);for(let i=0;i<6;i++){g[i]+=w*r.x[i]*r.y;for(let j=0;j<6;j++)A[i][j]+=w*r.x[i]*r.x[j]}});
+cov=invert(A).m;b=cov.map(r=>r.reduce((a,v,i)=>a+v*g[i],0))}
+return{d:CON.map(c=>c.reduce((a,v,i)=>a+v*b[i],0)),V:mul(mul(CON,cov),tpose(CON)).map(r=>r.map(v=>v*1.15))}
 }
 function solveRun(tr){
-const pr=tr.filter(t=>t.probe);
-if(pr.length<40){const r=solve(tr);r.src='all';r.flag=[];r.np=pr.length;return r}
-const r=solve(pr);r.src='probe';r.np=pr.length;r.flag=[];const ra=solve(tr);
-for(const n of['R','L','D','U'])if(r.kf[n]===1&&ra.kf[n]!==1&&Math.sign(r.k[n]-1)===Math.sign(ra.kf[n]-1))r.kf[n]=ra.kf[n];
-if(!r.dRot&&ra.dRot&&Math.sign(r.rm)===Math.sign(ra.rm))r.dRot=ra.dRot;
-const vis=tr.filter(t=>!t.probe);
-if(vis.length>=40){const kv=fitK(vis,r.dRot);for(const n of['R','L','D','U']){if(r.kf[n]===1)continue;const lp=Math.log(r.k[n]),lv=Math.log(kv[n]);if(Math.sign(lp)!==Math.sign(lv)&&Math.abs(lv)>.005){r.kf[n]=1;r.flag.push(n)}}}
-return r}
+const{d,V}=fitFlicks(tr),D=d.map(v=>[v]),quad=S=>mul(mul([d],S),D)[0][0],q=quad(invert(V).m),p=Math.exp(-q/2)*(1+q/2);
+let best=null;for(const t of[.01,.015,.02,.03,.04,.06,.09]){const P=mul(mul(CON,[1,1,1,1,.5,0].map((v,i,a)=>a.map((_,j)=>i===j?v*t*t:0))),tpose(CON)),S=P.map((r,i)=>r.map((v,j)=>v+V[i][j])),I=invert(S),ll=-.5*(Math.log(I.det)+quad(I.m))-.5*(Math.log(t/.02)/.8)**2;if(!best||ll>best.ll)best={ll,P,I:I.m}}
+const G=mul(best.P,best.I),post=mul(TO5,mul(G,D)).map(r=>r[0]),raw=mul(TO5,D).map(r=>r[0]),Vr=mul(mul(TO5,V),tpose(TO5));
+const on=p<=.05,deg=180/Math.PI,k={},se={},kf={},est={n:1,rot:-post[4]*deg};
+['R','L','D','U'].forEach((n,i)=>{k[n]=Math.exp(-raw[i]);se[n]=Math.sqrt(Vr[i][i]);est[n]=Math.exp(-post[i]);kf[n]=on?Math.max(.9,Math.min(1.1,Math.exp(-post[i]))):1});
+return{k,se,kf,est,rm:raw[4]*deg,rse:Math.sqrt(Vr[4][4])*deg,dRot:on?Math.max(-5,Math.min(5,-post[4]*deg)):0,p}
+}
 function splitHalf(tr){
 const rel=odd=>{const v=DIRS.map((_,d)=>mean(tr.filter(t=>t.dir===d&&(t.round%2===1)===odd).map(t=>t.ratio)));const m=mean(v);return v.map(x=>x/m)};
 const a=rel(true),b=rel(false);if([...a,...b].some(x=>!Number.isFinite(x)))return NaN;
@@ -668,12 +665,17 @@ if(safe){const h=(kf.R+kf.L)/2,v=(kf.D+kf.U)/2;kf={R:h,L:h,D:v,U:v}}
 const n=4/(kf.R+kf.L+kf.D+kf.U);
 return{rec:{out:Math.round(prev.out*kf.R*n),yx:+(prev.yx*kf.D/kf.R).toFixed(3),lr:+(prev.lr*kf.L/kf.R).toFixed(3),ud:+(prev.ud*kf.U/kf.D).toFixed(3),rot:+(prev.rot+dRot).toFixed(1)},fix:{R:kf.R,L:kf.L,D:kf.D,U:kf.U,n,rot:dRot}}}
 function afterFor(per,fix){per.forEach((p,d)=>{p.after=p.rel*gainFor(d,fix)});const am=mean(per.map(p=>p.after));per.forEach(p=>p.after/=am)}
+function relPer(per,est,noise){
+const has=per.filter(p=>p.n),avg=mean(has.map(p=>p.ratio)),md=per.map((_,d)=>1/gainFor(d,est)),mm=mean(md);
+per.forEach((p,d)=>{const m=md[d]/mm,w=p.n?.015**2/(.015**2+noise*noise/p.n):0;p.rel=m*(1-w)+(p.n?p.ratio/avg:1)*w});
+const a=mean(per.map(p=>p.rel));per.forEach(p=>p.rel/=a)
+}
 function analyseTrials(tr,prev,safe){
-const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe);const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
-const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
-const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
-return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.23-beta';
+const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe),noise=sd(tr.map(t=>t.ratio));
+const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
+relPer(per,sol.est,noise);afterFor(per,fix);
+return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,cons:splitHalf(tr),noise:noise*100,count:tr.length}}
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.24-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
@@ -695,8 +697,8 @@ const tr=R.trials.filter(t=>t.valid);
 if(tr.length<60){$('cancelTitle').textContent='Not enough clean flicks';$('restart').textContent='Start over';$('cancelWhy').textContent='Only '+tr.length+' of 128 flicks were clean enough to use. Make one fast flick toward each target before you correct.';show('cancel');return}
 const c=cfg(),sol=solveRun(tr),safe=false;const {rec,fix}=buildFix({out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},sol.kf,sol.dRot,safe);
 const done=R.trials.filter(t=>t.round>0&&!t.timeout&&!t.probe);
-const srcT=sol.src==='probe'?tr.filter(t=>t.probe):tr;
-const per=DIRS.map((name,d)=>{const a=srcT.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
+const noise=sd(tr.map(t=>t.ratio));
+const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d),b=done.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio)),fh:b.length?b.filter(t=>!t.misses).length/b.length:NaN,refl:mean(b.map(t=>t.misses)),mt:median(b.map(t=>t.mt))}});
 const inst=done.filter(t=>t.instinct);
 const dbl=(()=>{const c={n:0,early:0,near:0,far:0,quick:0,chatter:0,home:R.homeMiss||0};const tr2=tgtR();
 for(const t of done){const p=t.presses,sm=t.samples;for(let i=0;i<p.length-1;i++){c.n++;const g=Math.min(i?p[i].ts-p[i-1].ts:1e9,p[i+1].ts-p[i].ts);if(g<50){c.chatter++;continue}if(g<150){c.quick++;continue}
@@ -705,19 +707,18 @@ const dist=Math.hypot(p[i].x-t.tgt.x,p[i].y-t.tgt.y)/tr2;if(mv>tr2*.6)c.early++;
 for(const g of R.postHit||[]){c.n++;if(g<50)c.chatter++;else c.quick++}
 return c})();
 const clicks={dbl,fh:done.filter(t=>!t.misses).length/(done.length||1),refl:mean(done.map(t=>t.misses)),mt:median(done.map(t=>t.mt)),rt:median(tr.map(t=>t.rt)),inst:inst.length/(done.length||1),instHit:inst.length?inst.filter(t=>!t.misses).length/inst.length:NaN,timeouts:R.trials.filter(t=>t.round>0&&t.timeout).length};
-const avg=mean(per.filter(p=>p.n).map(p=>p.ratio));
-per.forEach(p=>{p.rel=p.n?p.ratio/avg:1});afterFor(per,fix);
-const res={when:Date.now(),per,rec,clicks,stalls:R.stalls,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,src:sol.src,np:sol.np,flag:sol.flag,cons:splitHalf(srcT),noise:sd(srcT.map(t=>t.ratio))*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
+relPer(per,sol.est,noise);afterFor(per,fix);
+const res={when:Date.now(),per,rec,clicks,stalls:R.stalls,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,cons:splitHalf(tr),noise:noise*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
 const hist=store.get('history',[]),prevRun=hist[hist.length-1];
-const sgn=v=>Math.abs(v-1)<1e-6?0:Math.sign(v-1);
-if(prevRun&&prevRun.fix){const same=['R','L','D','U'].every(k=>sgn(prevRun.fix[k])===sgn(fix[k]))&&Math.sign(prevRun.fix.rot||0)===Math.sign(fix.rot||0);const day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});res.hist=same?'Same result as your run from '+day+'.':'Different result from your run from '+day+'. Run it again on another day before you apply anything.';res.agree=same}
-else res.hist='Run it again on another day to see if you get the same result.';
+const vec=f=>{const g=['R','L','D','U'].map(k=>Math.log(f[k])),m=mean(g);return[...g.map(x=>x-m),(f.rot||0)*Math.PI/180]};
+res.hist='Run it again on another day. Octant combines your runs, and more flicks make small differences easier to find.';
+if(prevRun&&prevRun.fix){const a=vec(prevRun.fix),b=vec(fix),na=Math.hypot(...a),nb=Math.hypot(...b);if(na>1e-6&&nb>1e-6){const cos=a.reduce((q,v,i)=>q+v*b[i],0)/na/nb,day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});if(cos>.5)res.hist='Same result as your run from '+day+'.';else if(cos<0)res.hist='Different result from your run from '+day+'. Run it again on another day before you apply anything.'}}
 hist.push({when:res.when,rec,fix});store.set('history',hist.slice(-12));
 const key=JSON.stringify([c.g.id,+c.sens.toFixed(4),+c.vfov.toFixed(2),c.disp,+c.ax.toFixed(6),+c.ay.toFixed(6),c.out,c.yx,c.lr,c.ud,c.rot]);let runs=store.get('runs',[]);
 const fmtD=w=>new Date(w).toDateString()===new Date(res.when).toDateString()?'earlier today':new Date(w).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const agrees=x=>{if(!x.k)return false;for(const n of['R','L','D','U']){const z=Math.abs(sol.k[n]-x.k[n])/Math.hypot(sol.se[n],x.se[n]);if(!(z<3))return false}return Math.abs(sol.rm-x.rm)/Math.hypot(sol.rse,x.rse)<3};
 const cand=runs.filter(x=>x.key===key&&res.when-x.when<30*864e5).slice(-4);
-const earlier=cand.filter(agrees).slice(-2),skipped=cand.filter(x=>!agrees(x)&&!earlier.includes(x));
+const earlier=cand.filter(agrees),skipped=cand.filter(x=>!agrees(x)&&!earlier.includes(x));
 if(skipped.length)res.skipNote=(skipped.length===1?'Your run from '+fmtD(skipped[0].when)+' had':skipped.length+' earlier runs had')+' a different pattern, so Octant didn\'t combine '+(skipped.length===1?'it':'them')+'. If someone else used Octant on this PC, click Forget earlier runs.';
 if(earlier.length){const pooled=tr.concat(...earlier.map((x,i)=>x.t.map(a=>unpackT(a,(i+1)*1000))));const a=analyseTrials(pooled,res.prev,safe);
 a.per.forEach((p,d)=>{p.fh=per[d].fh;p.refl=per[d].refl;p.mt=per[d].mt});
@@ -738,13 +739,13 @@ let changed=['R','L','D','U'].some(n=>Math.abs(r.fix[n]-1)>1e-6)||!!r.fix.rot;
 const rawChanged=r.kf?['R','L','D','U'].some(n=>Math.abs(r.kf[n]-1)>1e-6)||!!r.dRot:changed;
 $('safeRow').hidden=!rawChanged;$('safe').checked=!!r.safe;
 const spreadB=sd(r.per.map(p=>p.rel))*100,spreadA=sd(r.per.map(p=>p.after))*100;
-if(changed&&spreadA>=spreadB*.95)changed=false;
+if(changed&&!r.fix.rot&&spreadA>=spreadB*.95)changed=false;
 r.changed=changed;
-if(changed){$('resTitle').textContent='You '+(r.refine?'still ':'')+(worst.rel<1?'undershoot ':'overshoot ')+worst.name.toLowerCase()+' by '+pct+'%';$('resSub').textContent='Your directions vary by '+spreadB.toFixed(1)+'% now. With the '+(r.refine?'new values':'fix')+' that should drop to about '+spreadA.toFixed(1)+'%. '+(r.safe?'Tracking-safe keeps left and right, and up and down, at the same speed, so it can\'t fix everything.':'Diagonals improve less, because Raw Accel can\'t set them separately.')}
+if(changed){$('resTitle').textContent='You '+(r.refine?'still ':'')+(worst.rel<1?'undershoot ':'overshoot ')+worst.name.toLowerCase()+' by '+pct+'%';$('resSub').textContent='Your directions vary by '+spreadB.toFixed(1)+'% now. '+(r.safe?'Tracking-safe keeps left and right, and up and down, at the same speed, so it only fixes part of that.':(r.refine?'The new values':'The fix')+' should even most of that out. Diagonals improve less, because Raw Accel can\'t set them separately.')}
 else if(r.safe&&rawChanged){$('resTitle').textContent='No change with Tracking-safe on';$('resSub').textContent='Tracking-safe keeps opposite directions at the same speed, and what it can still change here is too small to help. Turn it off to see the full fix.'}
 else if(r.refine){$('resTitle').textContent='No more changes needed';$('resSub').textContent='Your current values already even out your flicks, so keep them.'}
-else if(pct>=3){$('resTitle').textContent='No changes for now';$('resSub').textContent='Your directions differ by up to '+pct+'%, but your flicks weren\'t consistent enough to tell which ones are off. '+(r.pooled?'Run it again on another day: Octant combines your last 3 runs.':'Run it again on another day, and Octant will combine both runs for a clearer answer.')}
-else{$('resTitle').textContent='No changes needed';$('resSub').textContent='Your flicks go about the same distance in every direction. They only differ by about '+spreadB.toFixed(1)+'%.'}
+else if((r.pooled||1)<3){$('resTitle').textContent='No changes for now';$('resSub').textContent='Octant didn\'t find a clear difference between your directions. Small ones usually take 2 or 3 runs to find, so run it again another day and Octant will combine them.'}
+else{$('resTitle').textContent='No changes needed';$('resSub').textContent='After '+r.pooled+' runs, your flicks go about the same distance in every direction.'}
 $('toBlind').style.display=changed?'':'none';$('toApply').style.display=changed?'':'none';
 const RV=changed?r.rec:r.prev;if(!changed)r.per.forEach(p=>{p.after=p.rel});
 const V=[['Output DPI',RV.out,r.prev.out,0],['Y/X',RV.yx,r.prev.yx,3],['Left',RV.lr,r.prev.lr,3],['Up',RV.ud,r.prev.ud,3],['Rotation',RV.rot,r.prev.rot,1]];
@@ -754,8 +755,6 @@ const notes=[];
 const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
 if(r.clicks&&r.clicks.dbl&&r.clicks.dbl.n){const d=r.clicks.dbl,parts=[];if(d.early)parts.push(d.early+' fired while the cursor was still moving, so you clicked too early');if(d.near)parts.push(d.near+' stopped just outside the target');if(d.far)parts.push(d.far+' stopped well away from the target');if(d.quick)parts.push(d.quick+' were within 0.15 s of another click, usually a reflex double click');if(d.chatter)parts.push(d.chatter+' were within 0.05 s of another click, faster than a hand can click, so your mouse button may be double firing');notes.push('Of your '+d.n+' extra clicks, '+parts.join('; ')+'.')}
 if(r.stalls&&r.stalls.length)notes.push('The page froze '+r.stalls.length+' time'+(r.stalls.length>1?'s':'')+' during the test: '+r.stalls.map(x=>'at target '+x.at+' for '+(x.ms/1000).toFixed(1)+' s'+(x.kind==='frame'?' (screen only)':' (whole page)')+(x.mem!=null?', '+x.mem+' MB in use':'')).join('; ')+'. Send this line to the developer.');
-if(r.src==='all'&&r.np!=null)notes.push('Only '+r.np+' of the hidden-target flicks came out clean, so this run used every flick. On visible flicks a correction can start before the flick ends and make a miss look smaller.');
-if(r.flag&&r.flag.length)notes.push(r.flag.map(n=>({R:'Right',L:'Left',D:'Down',U:'Up'})[n]).join(', ')+': your hidden and visible flicks disagreed, so '+(r.flag.length>1?'they stay':'it stays')+' unchanged.');
 if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
 if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit.');
@@ -832,9 +831,9 @@ const sloppy=sig&&r.obs>0&&(r.fix.hit<r.off.hit-.05||(r.fix.to||0)>(r.off.to||0)
 const helps=sig&&r.obs>0&&!sloppy;
 $('verdictWord').textContent=sloppy?'Faster, but less accurate':sig?(r.obs>0?'Faster with the fix':'Slower with the fix'):'No clear difference';
 const gap=Math.abs(pct).toFixed(1)+'% '+(pct>=0?'faster':'slower'),luck=r.p<.01?'less than 1%':'about '+Math.round(r.p*100)+'%';
-$('verdictText').textContent=sloppy?'You were '+gap+' with the fix, but '+[r.fix.hit<r.off.hit?'hit '+Math.round(r.fix.hit*100)+'% of targets on the first click instead of '+Math.round(r.off.hit*100)+'%':'',(r.fix.to||0)>(r.off.to||0)?r.fix.to+' targets timed out instead of '+(r.off.to||0):''].filter(Boolean).join(', and ')+'. Don\'t apply these values yet.':sig?(r.obs>0?'You hit targets '+gap+' with the fix. If the fix did nothing, a gap this big would happen '+luck+' of the time.':'You were '+gap+' with the fix, so don\'t apply these values.'):'You were '+gap+' with the fix, but that could be luck. A gap this big happens '+luck+' of the time even when nothing changes. Don\'t apply these values yet.';
+$('verdictText').textContent=sloppy?'You were '+gap+' with the fix, but '+[r.fix.hit<r.off.hit?'hit '+Math.round(r.fix.hit*100)+'% of targets on the first click instead of '+Math.round(r.off.hit*100)+'%':'',(r.fix.to||0)>(r.off.to||0)?r.fix.to+' targets timed out instead of '+(r.off.to||0):''].filter(Boolean).join(', and ')+'. Don\'t apply these values yet.':sig?(r.obs>0?'You hit targets '+gap+' with the fix. If the fix did nothing, a gap this big would happen '+luck+' of the time.':'You were '+gap+' with the fix, so don\'t apply these values.'):'You were '+gap+' with the fix, which is too close to tell apart from luck. Most checks end like this, because one check only catches big differences. You can still try the values in your game and undo them if you don\'t like them.';
 if(helps&&r.again)$('verdictText').textContent+=' You were also faster the last time you checked these values.';
-$('vApply').style.display=helps?'':'none';
+$('vApply').style.display=helps||!sig?'':'none';
 const rows=[['Time per target','From clicking the bullseye to clicking the target, lower is better',r.fix.mt,r.off.mt,x=>Math.round(x)+' ms',false],['First-click hits','Share of targets hit with the first click, higher is better',r.fix.hit,r.off.hit,x=>Math.round(x*100)+'%',true],['Extra clicks','Misses before the hit, per target, lower is better',r.fix.refl,r.off.refl,x=>x.toFixed(2),false],['Direction spread','How unevenly first flicks land, lower is better',r.fix.spread,r.off.spread,x=>x.toFixed(1)+'%',false]];
 if((r.fix.to||0)+(r.off.to||0)>0)rows.splice(3,0,['Timed out','Targets not hit within '+((r.cap||2500)/1000)+' s, counted as '+((r.cap||2500)/1000)+' s in the time above',r.fix.to||0,r.off.to||0,x=>String(x),false]);
 $('bars').innerHTML=rows.map(rw=>{const mx=Math.max(rw[2],rw[3])||1;return '<div class="bar"><h3>'+rw[0]+' <span class="small">· '+rw[1]+'</span></h3><div class="tr fix"><span>With fix</span><div class="tk"><i data-w="'+(rw[2]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[2])?rw[4](rw[2]):'-')+'</span></div><div class="tr"><span>Without</span><div class="tk"><i data-w="'+(rw[3]/mx*100)+'"></i></div><span>'+(Number.isFinite(rw[3])?rw[4](rw[3]):'-')+'</span></div></div>'}).join('');
