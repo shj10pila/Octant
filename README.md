@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.22-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.22-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.23-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.23-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -30,7 +30,7 @@
 
 1. Download **Octant.html**.
 2. Double-click it. It opens in your browser.
-3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets vanish as soon as you start moving, in random order: flick to where you remember it was and click, like a normal shot.
+3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets, picked at random, vanish as soon as you start moving. Flick to where you remember the target was and click.
 4. If Octant finds a pattern, run the blind check. If it says **Faster with the fix**, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
 
 Octant is in beta. If a result looks wrong, open an issue with a screenshot of your results page.
@@ -42,11 +42,11 @@ Octant is in beta. If a result looks wrong, open an issue with a screenshot of y
   <img src="docs/steps.svg" alt="1 Flick, 2 Measure, 3 Check, 4 Apply">
 </picture>
 
-Your hand doesn't move the mouse equally well in every direction. Most people land short in one or two directions and too far in others. Octant measures it with a drill: click the bullseye in the middle, then flick to a target in one of eight directions. It turns the result into settings for Raw Accel, a free signed mouse driver that applies them in every game.
+Most people's flicks land short in some directions and go too far in others. In the test you click a bullseye in the middle, then flick to a target in one of eight directions. Octant turns the result into settings for Raw Accel, a free mouse driver that applies them in every game.
 
-Octant doesn't pick a sensitivity for you. Your overall sensitivity stays exactly where it is, and only the directions that land short or long get evened out. The downloaded Octant.html works offline.
+Your overall sensitivity stays the same. Octant only changes the directions that land short or go too far. It works offline.
 
-The test looks like a game. The crosshair stays in the middle and the view turns, using your game's field of view and the same hand movement per degree as your game.
+The crosshair stays in the middle and the view turns, like in a first-person game.
 
 ## What you get
 
@@ -64,19 +64,19 @@ The test looks like a game. The crosshair stays in the middle and the view turns
   <tr>
     <td>Where your first flick lands in eight directions, compared with your own average, plus the five Raw Accel values that even it out.</td>
     <td>13 blocks of 8 flicks, with the fix on in some and off in others. It says you're faster with the fix only if the gap is bigger than luck would give.</td>
-    <td>Backs up your Raw Accel settings, writes the values and applies them. Nothing to edit by hand.</td>
+    <td>Backs up your Raw Accel settings, writes the values and applies them. You don't have to edit any files.</td>
   </tr>
 </table>
 
-## Matches your game exactly
+## Matches your game
 
-Octant turns the view by the same angle per mouse count as your game: counts × yaw × sensitivity. You only enter your game and its sensitivity. Your DPI, Windows pointer speed, display scaling and browser zoom don't need entering, because Octant reads the raw mouse counts your game reads.
+Octant turns the view by the same angle per mouse count as your game (counts × yaw × sensitivity). You only enter your game and its sensitivity. It reads raw mouse input like your game does, so your DPI and Windows pointer speed don't matter here.
 
 At CS2 sensitivity 0.35, a 90 degree turn takes the same hand movement in Octant and in CS2 whatever DPI you use. Octant also uses your game's field of view, and you can pick native 16:9, 4:3 stretched or 4:3 black bars so targets look the way they do in game.
 
 | Browser | Result |
 |---|---|
-| Chrome, Edge, Brave, Opera | Exact: raw counts |
+| Chrome, Edge, Brave, Opera | Raw counts |
 | Firefox 152+, Safari 18.4+ | Raw counts, corrected for display scaling |
 | Older browsers | Octant won't run, since it would only get the Windows cursor with your speed and acceleration in it |
 
@@ -115,7 +115,7 @@ It can be. If left and right get different speeds, a target strafing back and fo
 <details>
 <summary><b>How do I know it works for me?</b></summary>
 
-That's the blind check's job. You don't know which rounds use the fix, so feelings and placebo can't sway it. "No clear difference" is a normal result and means your current settings already work for you. If the fix only makes you faster by missing more, it says "Faster, but less accurate" and doesn't offer to apply it. A target you never hit counts as its full time limit, so skipping hard targets can't make a fix look good. Running the test again on another day also helps: Octant tells you when two runs agree.
+Run the blind check. It turns the fix on and off without telling you, then compares your times. "No clear difference" is a common result. It means the gap was too small to tell apart from luck, so keep your current settings. If the fix makes you faster but you miss more, it says "Faster, but less accurate" and doesn't offer to apply it. A target you never hit counts as the full time limit. Octant also tells you if a run on another day gives the same result.
 </details>
 
 <details>
@@ -127,7 +127,7 @@ No. The values stay the same until you run Octant again. Raw Accel forgets setti
 <details>
 <summary><b>Does the test lag compared with my game?</b></summary>
 
-Yes, slightly. A browser usually shows each frame one or two frames later than a game with V-Sync off. How far you turn per mouse movement is still exactly the same as in your game.
+Yes, slightly. A browser usually shows each frame one or two frames later than a game with V-Sync off. You still turn the same amount per mouse movement as in your game.
 
 The lag doesn't change your values. Octant compares your directions with each other, and the lag is the same in every direction. In a test where simulated players saw the screen 50 and 100 ms late, the values stayed the same and only the time per target went up. The blind check has the same lag in both halves, so its result is fair too.
 </details>
@@ -135,7 +135,7 @@ The lag doesn't change your values. Octant compares your directions with each ot
 <details>
 <summary><b>Does Octant remember my earlier runs?</b></summary>
 
-Yes, in your browser on that PC. When you run it again with the same game, sensitivity, field of view and Raw Accel values within 30 days, Octant combines up to 3 runs, which cuts the noise and makes small patterns easier to trust. It only combines a run whose pattern agrees with today's within normal variation, so a friend using your PC or a changed setup doesn't get mixed in, and the results page says when a run was left out. You can switch to "This run only", or tap "Forget earlier runs". A different browser, a private window or clearing your browsing data starts fresh.
+Yes, in your browser on that PC. When you run it again with the same game, sensitivity, field of view and Raw Accel values within 30 days, Octant combines up to 3 runs, which makes small differences easier to measure. It leaves out a run that looks too different from today's and says so on the results page. You can switch to "This run only", or click "Forget earlier runs". A different browser, a private window or clearing your browsing data starts fresh.
 </details>
 
 <details>
@@ -151,7 +151,7 @@ For every flick, Octant finds where the first fast movement ended: speed drops b
 
 Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits exactly those: the median ratio between target and first-flick landing for each half of the plane, diagonals included, plus the median sideways drift on horizontal flicks for rotation. Values average to 1, so overall sensitivity stays the same. A value only changes if it's larger than 2.5 times its uncertainty (250 resamples of whole rounds), both halves of the run agree on its direction, the change is at least 2% (smaller changes do nothing you could feel). One run changes a direction by at most 10% and rotation by at most 5 degrees, so a bigger pattern gets fixed over two runs with Check my fix in between.
 
-The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, with timed-out targets counted at the full limit, tested against all 924 ways of labelling the blocks. A faster result only counts as "Faster with the fix" if first-click hits didn't drop by more than 5 points and no more than 2 extra targets timed out. When two blind checks in a row with the same values both help, the verdict says so.
+The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, with timed-out targets counted at the full limit, tested against all 924 ways of labelling the blocks. A faster result only counts as "Faster with the fix" if first-click hits didn't drop by more than 5 points and no more than 2 extra targets timed out. When two blind checks in a row with the same values are both faster, the result says so.
 
 Octant also records reaction time, where your first click landed, instinct clicks (within 0.1 s of the flick stopping), extra clicks before the hit, and time to hit. Hover a direction on the results target to see them.
 </details>
@@ -170,7 +170,15 @@ Every change is tested with simulated players. A script opens Octant in a hidden
 - A generated one that flicks smoothly, misses a little, reacts with a delay and corrects its aim.
 - One that replays mouse movements recorded from people in the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge).
 
-Each player gets an aim problem we chose, so we know the right answer: left flicks 12% too far, up flicks 8% short, and a 3 degree tilt. Octant's values come out within about 0.01 of the right ones, and the blind check says the fix helps. Players with no aim problem get no changes, and a made-up fix never passes the blind check.
+Each player gets an aim problem we picked, so we know the right answer. Results from the last 38 runs:
+
+| Player | Octant's values | Blind check |
+|---|---|---|
+| 12 with a big problem (left 12% too far, up 8% short, 3 degree tilt) | Right direction in all 12, within 0.04 of the right value | Faster with the fix in 11 |
+| 12 with a small problem (left 6% too far, up 5% short) | Right direction in all 12, within 0.03 of the right value | Faster with the fix in 3, no clear difference in 9 |
+| 14 with no problem | No changes in all 14 | Not needed |
+
+So a small problem usually gets fixed, but one blind check often can't prove it. These are simulated players. There isn't enough data from people yet to say how much Octant helps.
 
 `test/flicks.py` checks the flick measurement on its own with hand-made movements: different polling rates, overshoots, stopping and correcting, and corrections that start before the flick ends.
 
@@ -183,4 +191,4 @@ python test/run.py 2
 
 ## License
 
-MIT
+MIT. The Barlow fonts inside Octant.html use the [SIL Open Font License](https://openfontlicense.org).
