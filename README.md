@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.24-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.24-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.25-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.25-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -150,7 +150,7 @@ Only if you press "Share this run anonymously" on the results page. Nothing is s
 <details>
 <summary><b>Technical details</b></summary>
 
-For every flick, Octant finds where the first fast movement ended: speed drops below 12% of its peak, the mouse sends nothing for more than 12 ms, or speed dips under 60% of its peak and then rises again by 10% of the peak (a correction that started before the flick finished). A correction that blends in with no dip at all can't be separated by speed, so it counts as part of the flick. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. About half the targets after the warm-up are hidden, in random order. A hidden target vanishes as soon as your hand has moved 2% of the way toward it, and you click where you think it was. The click only ends the flick; Octant still measures where your hand first stopped. Vision needs about 100 ms to steer a movement, so a hidden flick has nothing to correct toward and shows where your hand really goes. Octant fits your values from hidden and visible flicks together. Clicks never affect this measurement. A target stays up until it's hit, or until the time limit: 3 times your usual time to hit from your last run, between 2 and 5 seconds (2.5 seconds on your first run).
+For every flick, Octant finds where the first fast movement ended. It smooths out the small timing errors in the mouse data, then looks for the moment speed drops below 8% of its peak, or dips under 60% and rises again (a correction that started before the flick finished). A correction that blends in with no dip can't be separated by speed, so it counts as part of the flick. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. About half the targets after the warm-up are hidden, in random order. A hidden target vanishes as soon as your hand has moved 2% of the way toward it, and you click where you think it was. The click only ends the flick; Octant still measures where your hand first stopped. Vision needs about 100 ms to steer a movement, so a hidden flick has nothing to correct toward and shows where your hand really goes. Octant fits your values from hidden and visible flicks together. Clicks never affect this measurement. A target stays up until it's hit, or until the time limit: 3 times your usual time to hit from your last run, between 2 and 5 seconds (2.5 seconds on your first run).
 
 Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits those five values. Every flick counts, diagonals included: how far it went compared with the target, and how far off line it was. Unusual flicks get less weight. Values average to 1, so overall sensitivity stays the same. Octant only changes your values if luck alone would give a pattern like yours less than 5% of the time. It then makes the change a bit smaller than what it measured, because a short test tends to exaggerate differences. The dots on the results target are evened out the same way. One run changes a direction by at most 10% and rotation by at most 5 degrees, so a bigger pattern gets fixed over two runs with Check my fix in between.
 
@@ -168,7 +168,7 @@ Octant also records reaction time, where your first click landed, instinct click
 
 ## Testing
 
-Every change is tested with simulated players. A script opens Octant in a hidden Chrome window, moves the mouse for the player and plays the whole test, blind check included. There are two kinds of player:
+Every change is tested with simulated players. A script opens Octant in a hidden Chrome window, moves the mouse for the player with the same small timing errors a mouse has, and plays the whole test, blind check included. There are two kinds of player:
 
 - A generated one that flicks smoothly, misses a little, reacts with a delay and corrects its aim.
 - One that replays mouse movements recorded from people in the [Balabit mouse dataset](https://github.com/balabit/Mouse-Dynamics-Challenge).
