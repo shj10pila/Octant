@@ -595,26 +595,30 @@ addEventListener('blur',()=>abort('The window lost focus.'));
 addEventListener('resize',()=>{if(cur==='run'&&R.size&&R.state!=='prep'&&(Math.abs(innerWidth-R.size[0])>4||Math.abs(innerHeight-R.size[1])>4))abort('The window changed size.')});
 $('restart').addEventListener('click',()=>{briefFor(R.mode);show('brief')});
 
+const KERN=(()=>{const k=[];for(let d=-21;d<=21;d++)k.push(Math.exp(-d*d/98));const m=k.reduce((a,b)=>a+b);return k.map(x=>x/m)})();
 function analyse(t){
 const s=t.samples,T=t.T,L=Math.hypot(T.x,T.y);
 if(t.timeout||s.length<5||!L)return{valid:false};
-const ux=T.x/L,uy=T.y/L,p=s.map(q=>q[1]*ux+q[2]*uy);
-const i0=p.findIndex(v=>v>L*.03);if(i0<0)return{valid:false};
-const v=new Array(s.length).fill(0);
-for(let i=1,j=0;i<s.length;i++){while(j<i-1&&s[i][0]-s[j+1][0]>=6)j++;const dt=s[i][0]-s[j][0];v[i]=dt>0?(p[i]-p[j])/dt:0}
-let seg=s.length-1;for(let i=i0+1;i<s.length;i++)if(s[i][0]-s[i-1][0]>12){seg=i-1;break}
-let ip=i0;for(let i=i0;i<=seg;i++)if(v[i]>v[ip])ip=i;
+const ux=T.x/L,uy=T.y/L,q=[];
+for(const a of s){const o=[a[0],a[1]*ux+a[2]*uy,a[1],a[2]];if(q.length&&o[0]<=q[q.length-1][0]){o[0]=q[q.length-1][0];q[q.length-1]=o}else q.push(o)}
+if(q.length<4)return{valid:false};
+const b0=q[0][0]-30,n=Math.min(6000,Math.ceil(q[q.length-1][0]-b0)+60),p=new Float64Array(n),at=new Int32Array(n);
+for(let i=0,j=-1;i<n;i++){const ts=b0+i;while(j<q.length-1&&q[j+1][0]<=ts)j++;at[i]=Math.max(0,j);if(j<0)continue;if(j===q.length-1){p[i]=q[j][1];continue}const a=q[j],b=q[j+1],g=b[0]-a[0];p[i]=a[1]+(g>12&&Math.abs(b[1]-a[1])<L*.02?0:(b[1]-a[1])*(ts-a[0])/g)}
+const sm=new Float64Array(n);for(let i=0;i<n;i++){let a=0;for(let d=-21;d<=21;d++)a+=KERN[d+21]*p[Math.max(0,Math.min(n-1,i+d))];sm[i]=a}
+const v=new Float64Array(n);for(let i=1;i<n-1;i++)v[i]=(sm[i+1]-sm[i-1])/2;
+const i0=p.findIndex(x=>x>L*.03);if(i0<0)return{valid:false};
+let ip=i0;for(let i=i0;i<n;i++){if(v[i]>v[ip])ip=i;else if(v[i]<v[ip]*.08&&p[i]>L*.35)break}
 const vp=v[ip];if(vp<=0)return{valid:false};
-let ie=seg,mn=vp,imn=ip;if(t.hidden){ie=s.length-1;for(let i=ip+1;i<s.length;i++)if(v[i]<vp*.04){ie=i;break}}else for(let i=ip+1;i<=seg;i++){if(v[i]<vp*.12){ie=i;break}if(v[i]<mn){mn=v[i];imn=i}else if(mn<vp*.6&&v[i]-mn>vp*.1){ie=imn;break}}
-const E={x:s[ie][1],y:s[ie][2]};
-let subs=0,up=false,corr=Infinity;for(let i=ie+1;i<s.length;i++){const sp=Math.abs(v[i]);if(!up&&sp>vp*.2){subs++;up=true;if(corr===Infinity)corr=s[i][0]}else if(up&&sp<vp*.08)up=false}
-const f=t.presses[0],rt=s[i0][0]-t.t0;
-const firstErr=f?Math.hypot(f.x-t.tgt.x,f.y-t.tgt.y)/R.ppd:NaN,instinct=!!f&&f.ts-s[ie][0]<=100&&f.ts<corr;
+let ie=n-1,mn=vp,imn=ip;for(let i=ip+1;i<n;i++){if(v[i]<vp*.08){ie=i;break}if(t.hidden)continue;if(v[i]<mn){mn=v[i];imn=i}else if(mn<vp*.6&&v[i]-mn>vp*.06){ie=imn;break}}
+const E={x:q[at[ie]][2],y:q[at[ie]][3]},tStart=b0+i0,tStop=b0+ie;
+let subs=0,up=false,corr=Infinity;for(let i=ie+1;i<n;i++){const sp=Math.abs(v[i]);if(!up&&sp>vp*.2){subs++;up=true;if(corr===Infinity)corr=b0+i}else if(up&&sp<vp*.08)up=false}
+const f=t.presses[0],rt=tStart-t.t0;
+const firstErr=f?Math.hypot(f.x-t.tgt.x,f.y-t.tgt.y)/R.ppd:NaN,instinct=!!f&&f.ts-tStop<=100&&f.ts<corr;
 const ratio=(E.x*ux+E.y*uy)/L;
 const d=Math.atan2(E.y,E.x)-Math.atan2(T.y,T.x),angErr=Math.atan2(Math.sin(d),Math.cos(d))*180/Math.PI;
 const mt=t.tEnd-t.t0;
 const along=(t.P.x*ux+t.P.y*uy);
-const lag=t.hidden?t.hideTs-s[i0][0]:0;
+const lag=t.hidden?t.hideTs-tStart:0;
 const valid=t.round>0&&ratio>.35&&ratio<1.8&&Math.abs(angErr)<25&&(!t.probe||(t.hidden&&lag<=60));
 return{valid,E,ratio,angErr,mt,along,L,subs,rt,firstErr,instinct}
 }
@@ -675,7 +679,7 @@ const sol=solveRun(tr);const {rec,fix}=buildFix(prev,sol.kf,sol.dRot,safe),noise
 const per=DIRS.map((name,d)=>{const a=tr.filter(t=>t.dir===d);return{name,n:a.length,ratio:mean(a.map(t=>t.ratio))}});
 relPer(per,sol.est,noise);afterFor(per,fix);
 return{per,rec,fix,kf:sol.kf,dRot:sol.dRot,cons:splitHalf(tr),noise:noise*100,count:tr.length}}
-const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.24-beta';
+const SHARE_URL=(window.__octantTest&&window.__octantTest.shareUrl)||'https://octant-share.shj10pila.workers.dev';const VER='0.1.25-beta';
 function trialPath(t){const end=t.presses.length?t.presses[0].ts:t.tEnd;const o=[];let lt=t.t0,lx=0,ly=0;const s=t.samples;for(let i=0;i<s.length&&o.length<2997;i++){const [ts,x,y]=s[i];if(ts>end)break;const last=i===s.length-1||s[i+1][0]>end;if(ts-lt<4&&!last)continue;o.push(Math.round(ts-lt),Math.round(x-lx),Math.round(y-ly));lt=ts;lx=x;ly=y}return o}
 const fin=(v,d)=>Number.isFinite(v)?v:d;
 const shareT=t=>[t.dir,t.round,+t.ratio.toFixed(4),+t.angErr.toFixed(3),+t.T.x.toFixed(1),+t.T.y.toFixed(1),Math.round(fin(t.mt,-1)),t.misses||0,Math.round(fin(t.rt,-1)),t.instinct?1:0,t.probe?1:0,trialPath(t)];
@@ -708,13 +712,13 @@ for(const g of R.postHit||[]){c.n++;if(g<50)c.chatter++;else c.quick++}
 return c})();
 const clicks={dbl,fh:done.filter(t=>!t.misses).length/(done.length||1),refl:mean(done.map(t=>t.misses)),mt:median(done.map(t=>t.mt)),rt:median(tr.map(t=>t.rt)),inst:inst.length/(done.length||1),instHit:inst.length?inst.filter(t=>!t.misses).length/inst.length:NaN,timeouts:R.trials.filter(t=>t.round>0&&t.timeout).length};
 relPer(per,sol.est,noise);afterFor(per,fix);
-const res={when:Date.now(),per,rec,clicks,stalls:R.stalls,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,cons:splitHalf(tr),noise:noise*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
+const res={d:2,when:Date.now(),per,rec,clicks,stalls:R.stalls,prev:{out:c.out,yx:c.yx,lr:c.lr,ud:c.ud,rot:c.rot},fix,kf:sol.kf,dRot:sol.dRot,safe,refine:$('hasPrev').checked,cons:splitHalf(tr),noise:noise*100,count:tr.length,game:c.g.name,sens:c.sens,input:R.input};
 const hist=store.get('history',[]),prevRun=hist[hist.length-1];
 const vec=f=>{const g=['R','L','D','U'].map(k=>Math.log(f[k])),m=mean(g);return[...g.map(x=>x-m),(f.rot||0)*Math.PI/180]};
 res.hist='Run it again on another day. Octant combines your runs, and more flicks make small differences easier to find.';
-if(prevRun&&prevRun.fix){const a=vec(prevRun.fix),b=vec(fix),na=Math.hypot(...a),nb=Math.hypot(...b);if(na>1e-6&&nb>1e-6){const cos=a.reduce((q,v,i)=>q+v*b[i],0)/na/nb,day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});if(cos>.5)res.hist='Same result as your run from '+day+'.';else if(cos<0)res.hist='Different result from your run from '+day+'. Run it again on another day before you apply anything.'}}
-hist.push({when:res.when,rec,fix});store.set('history',hist.slice(-12));
-const key=JSON.stringify([c.g.id,+c.sens.toFixed(4),+c.vfov.toFixed(2),c.disp,+c.ax.toFixed(6),+c.ay.toFixed(6),c.out,c.yx,c.lr,c.ud,c.rot]);let runs=store.get('runs',[]);
+if(prevRun&&prevRun.fix&&prevRun.d===2){const a=vec(prevRun.fix),b=vec(fix),na=Math.hypot(...a),nb=Math.hypot(...b);if(na>1e-6&&nb>1e-6){const cos=a.reduce((q,v,i)=>q+v*b[i],0)/na/nb,day=new Date(prevRun.when).toLocaleDateString(undefined,{month:'short',day:'numeric'});if(cos>.5)res.hist='Same result as your run from '+day+'.';else if(cos<0)res.hist='Different result from your run from '+day+'. Run it again on another day before you apply anything.'}}
+hist.push({d:2,when:res.when,rec,fix});store.set('history',hist.slice(-12));
+const key=JSON.stringify([c.g.id,+c.sens.toFixed(4),+c.vfov.toFixed(2),c.disp,+c.ax.toFixed(6),+c.ay.toFixed(6),c.out,c.yx,c.lr,c.ud,c.rot,2]);let runs=store.get('runs',[]);
 const fmtD=w=>new Date(w).toDateString()===new Date(res.when).toDateString()?'earlier today':new Date(w).toLocaleDateString(undefined,{month:'short',day:'numeric'});
 const agrees=x=>{if(!x.k)return false;for(const n of['R','L','D','U']){const z=Math.abs(sol.k[n]-x.k[n])/Math.hypot(sol.se[n],x.se[n]);if(!(z<3))return false}return Math.abs(sol.rm-x.rm)/Math.hypot(sol.rse,x.rse)<3};
 const cand=runs.filter(x=>x.key===key&&res.when-x.when<30*864e5).slice(-4);
@@ -755,7 +759,7 @@ const notes=[];
 const s=r.rec.out/1000,mx=Math.max(s,s*r.rec.lr,s*r.rec.yx,s*r.rec.yx*r.rec.ud);
 if(r.clicks&&r.clicks.dbl&&r.clicks.dbl.n){const d=r.clicks.dbl,parts=[];if(d.early)parts.push(d.early+' fired while the cursor was still moving, so you clicked too early');if(d.near)parts.push(d.near+' stopped just outside the target');if(d.far)parts.push(d.far+' stopped well away from the target');if(d.quick)parts.push(d.quick+' were within 0.15 s of another click, usually a reflex double click');if(d.chatter)parts.push(d.chatter+' were within 0.05 s of another click, faster than a hand can click, so your mouse button may be double firing');notes.push('Of your '+d.n+' extra clicks, '+parts.join('; ')+'.')}
 if(r.stalls&&r.stalls.length)notes.push('The page froze '+r.stalls.length+' time'+(r.stalls.length>1?'s':'')+' during the test: '+r.stalls.map(x=>'at target '+x.at+' for '+(x.ms/1000).toFixed(1)+' s'+(x.kind==='frame'?' (screen only)':' (whole page)')+(x.mem!=null?', '+x.mem+' MB in use':'')).join('; ')+'. Send this line to the developer.');
-if(r.fix.rot)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
+if(Math.abs(r.fix.rot||0)>=.5)notes.push('Your sideways flicks drift '+Math.abs(r.fix.rot).toFixed(1)+'°, so rotation changes too.');
 if(r.hist&&r.changed)notes.push(r.hist);
 if(r.clicks&&r.clicks.inst>.2&&Number.isFinite(r.clicks.instHit))notes.push(Math.round(r.clicks.inst*100)+'% of your first clicks fired within 0.1 s of the flick stopping, and '+Math.round(r.clicks.instHit*100)+'% of those hit.');
 if(r.skipNote)notes.unshift(r.skipNote);if(r.poolNote)notes.unshift(r.poolNote);
@@ -841,7 +845,7 @@ requestAnimationFrame(()=>requestAnimationFrame(()=>document.querySelectorAll('#
 }
 
 const last=store.get('last',null);
-if(last&&last.per&&last.fix){try{renderResults(last)}catch(e){store.set('last',null)}}
+if(last&&last.per&&last.fix&&last.d===2){try{renderResults(last)}catch(e){store.set('last',null)}}
 show('intro');
 if(window.__octantTest)Object.assign(__octantTest,{R,move:(dx,dy,ts)=>onMove(dx,dy,ts),press,homeR,tgtR,show});
 }

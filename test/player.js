@@ -19,7 +19,7 @@ async (opt) => {
       const fx = tx - px + carry.x, fy = ty - py + carry.y;
       const ix = Math.trunc(fx), iy = Math.trunc(fy);
       carry.x = fx - ix; carry.y = fy - iy; px = tx; py = ty;
-      if (ix || iy) { O.move(ix, iy, vt + (rnd() - .5) * .2); events++; }
+      if (ix || iy) { O.move(ix, iy, Math.round(vt + gauss() * (opt.jitter ?? .7))); events++; }
     }
   }
   function segment(from, to, dur) {
