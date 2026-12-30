@@ -6,8 +6,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.26-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.26-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.27-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.27-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -31,7 +31,7 @@
 1. Download **Octant.html**.
 2. Double-click it. It opens in your browser.
 3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets, picked at random, vanish before you get there. Click once where they were. The first eight targets are practice.
-4. If Octant finds a pattern, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder. You need Raw Accel 1.7 or newer.
+4. If Octant finds a pattern, copy the one-line command it gives you and paste it into PowerShell. If you don't have [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases), the command downloads version 1.7.1 from its GitHub page and installs it. Restart, then paste the command again.
 
 If it says **No changes for now**, run it again another day. Octant combines your runs, and small differences usually take 2 or 3 to find.
 
@@ -46,7 +46,7 @@ Octant is in beta. If a result looks wrong, open an issue with a screenshot of y
 
 Most people's flicks land short in some directions and go too far in others. In the test you click a bullseye in the middle, then flick to a target in one of eight directions. Octant turns the result into settings for Raw Accel, a free mouse driver that applies them in every game.
 
-Your overall sensitivity stays the same. Octant only changes the directions that land short or go too far. It works offline.
+Your overall sensitivity stays the same. Octant only changes the directions that land short or go too far. The test works offline. Applying the fix needs internet, because the command runs [apply.ps1](apply.ps1) from this page.
 
 The crosshair stays in the middle and the view turns, like in a first-person game.
 
@@ -66,7 +66,7 @@ The crosshair stays in the middle and the view turns, like in a first-person gam
   <tr>
     <td>Where your first flick lands in eight directions, compared with your own average, and the change that evens it out.</td>
     <td>13 blocks of 8 flicks, with the fix on in some and off in others. It says you're faster with the fix only if the gap is bigger than luck would give.</td>
-    <td>Backs up your Raw Accel settings, writes the values and applies them. You don't have to edit any files.</td>
+    <td>Installs Raw Accel if you don't have it, backs up your settings, writes the values and applies them. You don't have to edit any files.</td>
   </tr>
 </table>
 
@@ -144,7 +144,7 @@ The lag doesn't change your values. Octant compares your directions with each ot
 <details>
 <summary><b>Does Octant remember my earlier runs?</b></summary>
 
-Yes, in your browser on that PC. When you run it again with the same game, sensitivity, field of view and Raw Accel values within 30 days, Octant combines up to 5 runs, which makes small differences easier to measure. It leaves out a run that looks too different from today's and says so on the results page. You can switch to "This run only", or click "Forget earlier runs". A different browser, a private window or clearing your browsing data starts fresh.
+Yes, in your browser on that PC. When you run it again with the same game, sensitivity, field of view and Raw Accel values within 30 days, Octant combines up to 5 runs, which makes small differences easier to measure. It leaves out a run that looks too different from today's and says so on the results page. You can switch to "This run only", or click "Forget earlier runs". **Your runs** under Details lists your last runs in the same game and lets you go back to the values from any of them. A different browser, a private window or clearing your browsing data starts fresh.
 </details>
 
 <details>
@@ -171,6 +171,7 @@ Octant also records reaction time, where your first click landed, instinct click
 
 - [Corsair PureVector](https://www.corsair.com/explorer/gamer/mice/how-to-use-purevector/): directional sensitivity built into Corsair's Sabre v3 Pro PureVector mice, calibrated in Aimlabs.
 - [TrueTrack](https://github.com/FLASHBiRDone/TrueTrack): a free, open-source Windows app for mouse calibration and aim testing.
+- [FlickTune](https://github.com/kicedz/flicktune-releases): a free Windows aim trainer with drills and per-direction sensitivity through Raw Accel. Closed source.
 - [omnisens](https://github.com/zxpeng2007/omnisens): open-source per-direction sensitivity for any mouse, with an app or a small USB adapter.
 - [Aimpath](https://github.com/azhapu/Aimpathcomp): a version of omnisens that shows each flick against a straight path.
 
