@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
-    <img src="docs/banner.svg" alt="Octant. Aim like you do ingame.">
+    <img src="docs/banner.svg" alt="Octant. Your DPI in 8 directions.">
   </picture>
 </p>
 
