@@ -8,3 +8,13 @@ CREATE TABLE IF NOT EXISTS runs (
   trials BLOB NOT NULL,
   key_hash TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS errors (
+  id INTEGER PRIMARY KEY,
+  day TEXT NOT NULL,
+  version TEXT NOT NULL,
+  type TEXT NOT NULL,
+  browser TEXT NOT NULL,
+  os TEXT NOT NULL,
+  detail TEXT NOT NULL
+);

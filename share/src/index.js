@@ -73,6 +73,13 @@ function validAb(a) {
   return JSON.stringify(a).length < 4000;
 }
 
+function validError(r) {
+  if (!r || typeof r !== "object") return false;
+  if (!str(r.v, 24) || !str(r.browser, 24) || !str(r.os, 24)) return false;
+  if (!str(r.type, 16) || !/^[a-z]+$/.test(r.type)) return false;
+  return !!r.detail && typeof r.detail === "object" && !Array.isArray(r.detail);
+}
+
 async function owned(env, id, request) {
   const auth = request.headers.get("authorization") || "";
   const key = auth.startsWith("Bearer ") ? auth.slice(7) : "";
@@ -90,8 +97,7 @@ export default {
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
 
     const ip = request.headers.get("cf-connecting-ip") || "local";
-    const { success } = await env.LIMIT.limit({ key: ip });
-    if (!success) return fail(429, "slow down");
+    if (env.LIMIT && !(await env.LIMIT.limit({ key: ip })).success) return fail(429, "slow down");
 
     if (request.method === "POST" && url.pathname === "/v1/runs") {
       if (!request.body) return fail(400, "empty");
@@ -116,6 +122,24 @@ export default {
       ).bind(id, day, run.v, run.game, JSON.stringify(summary), gz, await sha(key)).run();
       console.log(JSON.stringify({ event: "run_saved", id, game: run.game, trials: trials.length, bytes: gz.byteLength }));
       return json({ id, key }, 201);
+    }
+
+    if (request.method === "POST" && url.pathname === "/v1/errors") {
+      if (!request.body) return fail(400, "empty");
+      const body = await readCapped(request.body, 4000);
+      if (!body) return fail(413, "too large");
+      let r;
+      try {
+        r = JSON.parse(new TextDecoder().decode(body));
+      } catch {
+        return fail(400, "not json");
+      }
+      if (!validError(r)) return fail(422, "invalid error report");
+      const day = new Date().toISOString().slice(0, 10);
+      await env.DB.prepare("INSERT INTO errors (day, version, type, browser, os, detail) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(day, r.v, r.type, r.browser, r.os, JSON.stringify(r.detail)).run();
+      console.log(JSON.stringify({ event: "error_saved", type: r.type, version: r.v }));
+      return json({ saved: true }, 201);
     }
 
     const m = url.pathname.match(/^\/v1\/runs\/([^/]+)$/);

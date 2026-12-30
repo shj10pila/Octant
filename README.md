@@ -1,13 +1,13 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.svg">
-    <img src="docs/banner.svg" alt="Octant, beta. Finds the directions your flicks land short or go too far, and evens them out on any mouse.">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/banner-dark.png">
+    <img src="docs/banner.png" alt="Octant. Aim like you do ingame.">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.25-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
-  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.25-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.26-beta/Octant.html"><img src="https://img.shields.io/badge/Download-Octant.html-1d4ed8?style=for-the-badge" alt="Download Octant.html"></a>
+  <a href="https://github.com/shj10pila/octant/releases/download/v0.1.26-beta/Octant.zip"><img src="https://img.shields.io/badge/Download-Octant.zip-000?style=for-the-badge" alt="Download Octant.zip"></a>
 </p>
 
 <p align="center"><b>Octant.html</b> is the whole app in one file. <b>Octant.zip</b> adds the README, the tests and the images.</p>
@@ -30,8 +30,8 @@
 
 1. Download **Octant.html**.
 2. Double-click it. It opens in your browser.
-3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets, picked at random, vanish as soon as you start moving. Flick to where you remember the target was and click.
-4. If Octant finds a pattern, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder.
+3. Pick your game, type your sensitivity, and play the 3-minute test. About half the targets, picked at random, vanish before you get there. Click once where they were. The first eight targets are practice.
+4. If Octant finds a pattern, copy the one command it gives you and paste it into PowerShell in your [Raw Accel](https://github.com/RawAccelOfficial/rawaccel/releases) folder. You need Raw Accel 1.7 or newer.
 
 If it says **No changes for now**, run it again another day. Octant combines your runs, and small differences usually take 2 or 3 to find.
 
@@ -59,12 +59,12 @@ The crosshair stays in the middle and the view turns, like in a first-person gam
     <th width="33%">3. One command to apply</th>
   </tr>
   <tr>
-    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.png"><img src="docs/results.png" alt="Results drawn on a target"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/results-dark.png"><img src="docs/results.png" alt="Results drawn as an eight-sided shape"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/verdict-dark.png"><img src="docs/verdict.png" alt="Blind check verdict"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/apply-dark.png"><img src="docs/apply.png" alt="Apply screen with a PowerShell command"></picture></td>
   </tr>
   <tr>
-    <td>Where your first flick lands in eight directions, compared with your own average, plus the five Raw Accel values that even it out.</td>
+    <td>Where your first flick lands in eight directions, compared with your own average, and the change that evens it out.</td>
     <td>13 blocks of 8 flicks, with the fix on in some and off in others. It says you're faster with the fix only if the gap is bigger than luck would give.</td>
     <td>Backs up your Raw Accel settings, writes the values and applies them. You don't have to edit any files.</td>
   </tr>
@@ -109,6 +109,12 @@ No. It only changes your mouse sensitivity in each direction. It doesn't aim for
 </details>
 
 <details>
+<summary><b>I already use Raw Accel with my own settings. Will this change my speed?</b></summary>
+
+Not if you tell Octant first. Tick **I already use Raw Accel** on the first page and type the numbers Raw Accel has now. Octant adds its fix on top of them. If you skip that and your numbers aren't the defaults, the command changes nothing and shows you what to type. Your acceleration curve stays as it is.
+</details>
+
+<details>
 <summary><b>I play tracking-heavy games. Is that a problem?</b></summary>
 
 It can be. If left and right get different speeds, a target strafing back and forth moves under your crosshair at two speeds, and that can feel uneven. If you mostly track, tick **Tracking-safe** on the results page. Left and right then stay equal, up and down stay equal, and Octant only changes the vertical speed and the rotation. You get less of the fix, and the results page shows how much.
@@ -144,19 +150,21 @@ Yes, in your browser on that PC. When you run it again with the same game, sensi
 <details>
 <summary><b>Does Octant send my data anywhere?</b></summary>
 
-Only if you press "Share this run anonymously" on the results page. Nothing is sent otherwise. If you press it, Octant sends your game, sensitivity, results, the mouse path of each flick and your blind check result if you do one. No name, account, IP address or time of day is stored, only the date. "Delete it" next to the button removes the run straight away. The data is used to improve how Octant measures flicks.
+Your results are only sent if you press "Share this run anonymously" on the results page. If you press it, Octant sends your game, sensitivity, results, the mouse path of each flick and your blind check result if you do one. No name, account, IP address or time of day is stored, only the date. "Delete it" next to the button removes the run straight away. The data is used to improve how Octant measures flicks.
+
+If the picture freezes, the mouse won't lock or something breaks, Octant sends a short error report by itself: what went wrong and when, your Octant version, browser, system, graphics card, window size and frame rate. It has no name, account or mouse movement in it, and your IP address isn't stored.
 </details>
 
 <details>
 <summary><b>Technical details</b></summary>
 
-For every flick, Octant finds where the first fast movement ended. It smooths out the small timing errors in the mouse data, then looks for the moment speed drops below 8% of its peak, or dips under 60% and rises again (a correction that started before the flick finished). A correction that blends in with no dip can't be separated by speed, so it counts as part of the flick. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. About half the targets after the warm-up are hidden, in random order. A hidden target vanishes as soon as your hand has moved 2% of the way toward it, and you click where you think it was. The click only ends the flick; Octant still measures where your hand first stopped. Vision needs about 100 ms to steer a movement, so a hidden flick has nothing to correct toward and shows where your hand really goes. Octant fits your values from hidden and visible flicks together. Clicks never affect this measurement. A target stays up until it's hit, or until the time limit: 3 times your usual time to hit from your last run, between 2 and 5 seconds (2.5 seconds on your first run).
+For every flick, Octant finds where the first fast movement ended. It smooths out the small timing errors in the mouse data, then looks for the moment speed drops below 8% of its peak, or dips under 60% and rises again (a correction that started before the flick finished). A correction that blends in with no dip can't be separated by speed, so it counts as part of the flick. Hidden targets are there for that. Flicks landing under 35% or over 180% of the distance, or more than 25 degrees off line, are dropped. About half the targets are hidden, in random order. A hidden target vanishes as soon as your hand has moved 2% of the way toward it, or after 0.35 seconds. Vision needs about 100 ms to steer a movement, so a hidden flick has nothing to correct toward and shows where your hand goes on muscle memory. One click ends it, hit or miss, and the spot where it was shows for a moment. A click in the first 60% of the way, while your hand is still moving fast, doesn't count. If a try lands too far off to use, the same target comes back later. Octant fits your values from hidden and visible flicks together. Clicks never affect this measurement. A visible target stays up until you hit it. The blind check has no hidden targets, and each one has a time limit: 3 times your usual time to hit from your last run, between 2 and 5 seconds.
 
-Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits those five values. Every flick counts, diagonals included: how far it went compared with the target, and how far off line it was. Unusual flicks get less weight. Values average to 1, so overall sensitivity stays the same. Octant only changes your values if luck alone would give a pattern like yours less than 5% of the time. It then makes the change a bit smaller than what it measured, because a short test tends to exaggerate differences. The dots on the results target are evened out the same way. One run changes a direction by at most 10% and rotation by at most 5 degrees, so a bigger pattern gets fixed over two runs with Check my fix in between.
+Raw Accel can scale right, left, down and up separately and rotate input, so Octant fits those five values. Every flick counts, diagonals included: how far it went compared with the target, and how far off line it was. Unusual flicks get less weight. Values average to 1, so overall sensitivity stays the same. Octant only changes your values if luck alone would give a pattern like yours less than 5% of the time. It then makes the change a bit smaller than what it measured, because a short test tends to exaggerate differences. The dots on the results shape are evened out the same way. One run changes a direction by at most 10% and rotation by at most 5 degrees, so a bigger pattern gets fixed over two runs with Check my fix in between.
 
 The blind check runs 13 blocks of 8 flicks. After a warm-up block, 6 random blocks use the fix and 6 don't. The score is time per target on a log scale, with timed-out targets counted at the full limit, tested against all 924 ways of labelling the blocks. A faster result only counts as "Faster with the fix" if first-click hits didn't drop by more than 5 points and no more than 2 extra targets timed out. When two blind checks in a row with the same values are both faster, the result says so.
 
-Octant also records reaction time, where your first click landed, instinct clicks (within 0.1 s of the flick stopping), extra clicks before the hit, and time to hit. Hover a direction on the results target to see them.
+Octant also records reaction time, where your first click landed, instinct clicks (within 0.1 s of the flick stopping), extra clicks before the hit, and time to hit. Hover a dot on the results shape to see them.
 </details>
 
 ## Similar tools
@@ -191,4 +199,4 @@ node test/solver.js
 
 ## License
 
-MIT. The Barlow fonts inside Octant.html use the [SIL Open Font License](https://openfontlicense.org).
+MIT. The Barlow fonts inside Octant.html use the [SIL Open Font License](https://openfontlicense.org). The icons in the results are from [Lucide](https://lucide.dev), copyright Lucide Icons and Contributors, under the [ISC license](https://github.com/lucide-icons/lucide/blob/main/LICENSE).

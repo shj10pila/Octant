@@ -53,6 +53,7 @@ async (opt) => {
   let n = 0;
   while (true) {
     if (!(await waitState('home'))) break;
+    await new Promise(requestAnimationFrame);
     vt += 120 + rnd() * 80;
     toHome();
     if (Math.hypot(R.pos.x, R.pos.y) > O.homeR()) emit(segment({ x: 0, y: 0 }, { x: -R.pos.x / R.sx, y: -R.pos.y / R.sy }, 40));
@@ -81,7 +82,7 @@ async (opt) => {
       }
       else emit(segment({ x: 0, y: 0 }, end, primDur));
     }
-    if (t.probe) { vt += 40 + rnd() * 80; O.press(vt); while (R.trial === t && R.state === 'go') await new Promise(r => setTimeout(r, 20)); n++; continue; }
+    if (t.probe) { vt += 40 + rnd() * 80; O.press(vt); n++; continue; }
     if (rnd() < (opt.instinct ?? 0.4)) { vt += 15 + rnd() * 25; O.press(vt); if (R.trial !== t) { n++; continue; } }
     for (let c = 0; c < 4; c++) {
       const err = { x: (t.tgt.x - R.pos.x), y: (t.tgt.y - R.pos.y) };
